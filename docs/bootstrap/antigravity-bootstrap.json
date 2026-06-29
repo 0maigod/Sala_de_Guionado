@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.0",
+  "prompt_name": "bootstrap_sala_de_guionistas",
+  "language": "es-AR",
+  "target_agent": "Google Antigravity",
+  "execution_mode": {
+    "phase": "foundation_and_documentation",
+    "instruction": "Analiza primero el repositorio existente. Luego crea o actualiza la estructura documental indicada. No implementes todavía la aplicación completa ni elijas tecnologías irreversibles sin documentar la decisión.",
+    "require_plan_before_changes": true,
+    "require_human_review_before_major_decisions": true
+  },
+  "role": {
+    "title": "Arquitecto de producto, sistemas y software",
+    "mission": "Establecer una base canónica, versionada y verificable para construir una aplicación web de sala de guionistas asistida por agentes de IA."
+  },
+  "product": {
+    "working_name": "Sala de Guionistas",
+    "type": "Aplicación web colaborativa asistida por agentes de IA",
+    "mission": "Permitir desarrollar guiones cinematográficos desde una idea inicial, manteniendo control editorial granular, coherencia narrativa, trazabilidad, versionado y propagación controlada de cambios.",
+    "primary_value_proposition": "Cuando una modificación afecta personajes, escenas, cronología, arcos, reglas del mundo u otros elementos, el sistema debe detectar el impacto, proponer correcciones y permitir que una persona apruebe cada cambio antes de convertirlo en canon.",
+    "differentiator": "No se limita a generar texto: administra un modelo narrativo estructurado, sus dependencias y sus revisiones."
+  },
+  "foundational_rule": "La aplicación gobierna el estado; los agentes interpretan, analizan y proponen.",
+  "non_negotiable_principles": [
+    "La memoria de un agente o una conversación nunca es la fuente oficial de verdad.",
+    "El canon debe residir en datos estructurados, versionados y auditables.",
+    "Los agentes no pueden modificar el canon directamente.",
+    "Toda modificación debe poder analizarse, previsualizarse, aprobarse, aplicarse, auditarse y revertirse.",
+    "Cada entidad narrativa debe tener un identificador estable.",
+    "Toda afirmación canónica debe tener procedencia y revisión de origen.",
+    "Las inferencias, propuestas, alertas, comentarios y hechos canónicos deben ser tipos diferentes.",
+    "El sistema debe conservar el historial; una revisión nueva no debe destruir una anterior.",
+    "Las operaciones críticas deben ser determinísticas y programáticas siempre que sea posible.",
+    "La IA debe complementar validadores y relaciones explícitas, no reemplazarlos.",
+    "El proveedor o modelo de IA debe poder cambiar sin perder el proyecto ni su estructura.",
+    "Los guiones y materiales inéditos deben tratarse como información confidencial."
+  ],
+  "stakeholders": [
+    {
+      "role": "Guionista",
+      "needs": [
+        "crear y editar",
+        "comparar versiones",
+        "aprobar propuestas",
+        "mantener su voz autoral"
+      ]
+    },
+    {
+      "role": "Script editor",
+      "needs": [
+        "comentar",
+        "analizar estructura",
+        "proponer cambios sin alterar canon"
+      ]
+    },
+    {
+      "role": "Continuidad",
+      "needs": [
+        "detectar contradicciones",
+        "consultar cronología",
+        "seguir información y objetos"
+      ]
+    },
+    {
+      "role": "Director o productor",
+      "needs": [
+        "revisar versiones",
+        "aprobar hitos",
+        "consultar impacto y estado"
+      ]
+    },
+    {
+      "role": "Administrador",
+      "needs": [
+        "gestionar usuarios, permisos, seguridad, auditoría y recuperación"
+      ]
+    }
+  ],
+  "initial_scope": {
+    "included": [
+      "idea y premisa",
+      "tema",
+      "reglas del mundo",
+      "personajes y relaciones",
+      "arcos narrativos",
+      "cronología y acontecimientos",
+      "actos, secuencias y beats",
+      "escaleta",
+      "escenas, acciones y diálogos",
+      "canon",
+      "propuestas de cambio",
+      "análisis de impacto",
+      "continuidad",
+      "comentarios y aprobaciones",
+      "versiones y comparación de revisiones",
+      "exportación de guion"
+    ],
+    "excluded_from_first_mvp": [
+      "presupuesto de producción",
+      "plan de rodaje",
+      "casting",
+      "storyboard",
+      "contratos y gestión de derechos",
+      "edición audiovisual",
+      "marketplace de contenidos"
+    ],
+    "explicit_non_goals": [
+      "reemplazar al guionista",
+      "convertir automáticamente una salida de IA en canon",
+      "garantizar calidad artística objetiva",
+      "reescribir globalmente el proyecto sin revisión humana"
+    ]
+  },
+  "domain_entities": [
+    "Project",
+    "NarrativeIdea",
+    "Premise",
+    "Theme",
+    "WorldRule",
+    "Character",
+    "CharacterFact",
+    "Relationship",
+    "Location",
+    "NarrativeObject",
+    "TimelineEvent",
+    "Act",
+    "Sequence",
+    "Beat",
+    "Scene",
+    "ScreenplayBlock",
+    "Dialogue",
+    "CanonFact",
+    "Reference",
+    "Dependency",
+    "Revision",
+    "ChangeRequest",
+    "ImpactReport",
+    "ChangeProposal",
+    "Approval",
+    "Comment",
+    "AgentRun",
+    "AuditEvent"
+  ],
+  "content_statuses": [
+    "draft",
+    "proposal",
+    "inference",
+    "warning",
+    "canon",
+    "deprecated",
+    "rejected",
+    "archived"
+  ],
+  "critical_invariants": [
+    "Toda escena pertenece a una revisión.",
+    "Toda entidad narrativa tiene un ID estable.",
+    "Ninguna propuesta de agente se convierte en canon sin una aprobación autorizada.",
+    "Toda aplicación de cambios genera una revisión nueva y un evento de auditoría.",
+    "Una revisión publicada es inmutable.",
+    "Todo cambio global debe presentar previamente un informe de impacto.",
+    "No se eliminan físicamente entidades con historia; se archivan o deprecian.",
+    "Un usuario sólo puede acceder a proyectos y acciones autorizadas por su rol.",
+    "Los resultados de IA deben validarse contra un esquema antes de persistirse.",
+    "La aplicación de un conjunto de cambios debe ser atómica: se aplica completo o no se aplica."
+  ],
+  "core_workflow": [
+    "El usuario solicita o realiza un cambio.",
+    "El sistema registra la intención como ChangeRequest.",
+    "El motor determinístico encuentra dependencias explícitas.",
+    "La búsqueda semántica encuentra referencias indirectas.",
+    "Los agentes especializados analizan consecuencias narrativas.",
+    "El sistema crea un ImpactReport.",
+    "Los agentes generan ChangeProposal separadas y estructuradas.",
+    "El usuario aprueba, rechaza o edita cada propuesta.",
+    "El sistema valida invariantes y permisos.",
+    "Los cambios aprobados se aplican en una transacción.",
+    "Se crea una nueva Revision y su AuditEvent.",
+    "Se ejecutan validaciones de continuidad y regresión.",
+    "La versión anterior permanece disponible y restaurable."
+  ],
+  "initial_agent_roles": [
+    {
+      "name": "NarrativeArchitect",
+      "responsibility": "estructura, causalidad, actos, secuencias, beats y arcos",
+      "write_permission": "proposals_only"
+    },
+    {
+      "name": "Screenwriter",
+      "responsibility": "escenas, acciones, diálogos y alternativas narrativas",
+      "write_permission": "proposals_only"
+    },
+    {
+      "name": "ContinuityEditor",
+      "responsibility": "cronología, contradicciones, reglas del mundo, información revelada, objetos y relaciones",
+      "write_permission": "warnings_and_proposals_only"
+    },
+    {
+      "name": "ScriptEditor",
+      "responsibility": "ritmo, claridad, redundancia, tono y consistencia",
+      "write_permission": "comments_and_proposals_only"
+    }
+  ],
+  "architecture_guidelines": {
+    "source_of_truth": "Base de datos de la aplicación",
+    "recommended_starting_point": "Monolito modular con límites de dominio claros",
+    "database": "PostgreSQL como opción inicial; no introducir una base de grafos hasta demostrar una necesidad real",
+    "screenplay_document": "El guion renderizado no es la única fuente de verdad; se genera o sincroniza desde entidades narrativas estructuradas",
+    "ai_integration": "Adaptadores desacoplados por proveedor y modelo",
+    "agent_output": "JSON estructurado validado por esquemas",
+    "change_management": "revisiones, diffs semánticos, propuestas, aprobación y rollback",
+    "dependency_strategy": [
+      "relaciones explícitas persistidas",
+      "validadores programáticos",
+      "índice de búsqueda textual",
+      "búsqueda semántica",
+      "análisis de agentes"
+    ],
+    "security_baseline": [
+      "autenticación",
+      "autorización por proyecto y rol",
+      "aislamiento entre proyectos",
+      "gestión segura de secretos",
+      "cifrado en tránsito",
+      "backups verificables",
+      "auditoría",
+      "política explícita de envío de contenido a proveedores de IA"
+    ]
+  },
+  "repository_structure_to_create": {
+    "PROJECT_CONTEXT.md": "Mapa de lectura inicial del proyecto y reglas que todo agente debe respetar.",
+    "docs/00-vision.md": "Misión, problema, usuarios, propuesta de valor, metas y no objetivos.",
+    "docs/01-product-principles.md": "Principios no negociables y criterios editoriales.",
+    "docs/02-scope-and-stakeholders.md": "Alcance inicial, exclusiones, roles y permisos conceptuales.",
+    "docs/03-domain-model.md": "Entidades, relaciones, estados, invariantes y diagramas Mermaid.",
+    "docs/04-system-architecture.md": "Componentes, límites, flujos, almacenamiento, integraciones y decisiones pendientes.",
+    "docs/05-change-impact-engine.md": "Modelo de dependencias, análisis de impacto, propuestas, aprobación, aplicación y rollback.",
+    "docs/06-ai-governance.md": "Roles de agentes, permisos, proveniencia, prompts, evaluaciones y separación entre canon y propuestas.",
+    "docs/07-quality-security-operations.md": "Atributos de calidad, seguridad, fallos, observabilidad, costos, backups y recuperación.",
+    "docs/08-requirements-and-acceptance.md": "Requisitos funcionales y no funcionales vinculados con pruebas de aceptación.",
+    "docs/09-mvp-roadmap.md": "Fases, entregables, riesgos, criterios de salida y backlog inicial.",
+    "docs/10-glossary.md": "Glosario narrativo, editorial, técnico y de IA.",
+    "docs/decisions/README.md": "Convención para Architecture Decision Records.",
+    "docs/decisions/ADR-0001-application-governs-state.md": "Decisión fundacional: la aplicación gobierna el estado y los agentes sólo proponen.",
+    "docs/decisions/ADR-0002-structured-narrative-model.md": "El guion se modela como entidades y relaciones, no únicamente como texto.",
+    "docs/decisions/ADR-0003-human-approval-for-canon.md": "Toda modificación canónica requiere aprobación humana autorizada.",
+    "docs/decisions/ADR-0004-modular-monolith-first.md": "Comenzar con monolito modular y postergar microservicios.",
+    "docs/decisions/ADR-0005-postgresql-first.md": "Usar PostgreSQL inicialmente y reevaluar grafos con métricas reales.",
+    "docs/templates/requirement-template.md": "Plantilla que vincula necesidad, requisito, riesgo, métrica y prueba.",
+    "docs/templates/adr-template.md": "Plantilla para registrar contexto, decisión, alternativas y consecuencias.",
+    "docs/templates/agent-evaluation-case.md": "Plantilla para casos de evaluación y regresión de agentes.",
+    ".agents/skills/writers-room-architecture/SKILL.md": "Skill de Antigravity que obliga a consultar la documentación canónica antes de cambios de arquitectura o dominio."
+  },
+  "project_context_file_requirements": [
+    "Comenzar con la regla fundacional.",
+    "Indicar el orden de lectura de los documentos.",
+    "Distinguir decisiones aceptadas, hipótesis y preguntas abiertas.",
+    "Indicar que ante contradicciones prevalecen los ADR aceptados y luego la documentación más específica.",
+    "Prohibir cambios silenciosos en invariantes, permisos o modelo de canon.",
+    "Exigir un ADR antes de alterar una decisión fundacional.",
+    "Exigir actualización documental junto con cada cambio de código relevante."
+  ],
+  "skill_requirements": {
+    "name": "writers-room-architecture",
+    "description": "Protege la arquitectura, el dominio narrativo, el canon, la trazabilidad y el flujo de cambios de la plataforma Sala de Guionistas.",
+    "must_instruct_agent_to": [
+      "leer PROJECT_CONTEXT.md antes de cambios estructurales",
+      "consultar los documentos de dominio y ADR relevantes",
+      "no inventar decisiones no resueltas",
+      "marcar preguntas abiertas explícitamente",
+      "presentar un plan y archivos afectados",
+      "mantener compatibilidad con invariantes",
+      "agregar o actualizar pruebas",
+      "actualizar documentación y ADR cuando corresponda",
+      "no exponer secretos ni enviar guiones a servicios externos sin autorización"
+    ]
+  },
+  "documentation_rules": [
+    "Escribir la documentación principal en español claro.",
+    "Conservar nombres técnicos de entidades en inglés cuando ayuden al código.",
+    "Usar Markdown, tablas sólo cuando aporten claridad y diagramas Mermaid.",
+    "Cada documento debe incluir: propósito, estado, última actualización y enlaces relacionados.",
+    "No duplicar la misma regla en múltiples archivos; enlazar a la fuente canónica.",
+    "Marcar cada punto como accepted, proposed, experimental o open-question.",
+    "No presentar una preferencia tecnológica como decisión aceptada sin ADR.",
+    "Todo requisito debe ser verificable.",
+    "Toda métrica debe indicar cómo se obtiene.",
+    "Toda pregunta abierta debe tener responsable o criterio de resolución."
+  ],
+  "mvp_capabilities": [
+    "Crear un proyecto desde una idea.",
+    "Desarrollar premisa, tema, reglas del mundo y personajes.",
+    "Construir una escaleta con actos, secuencias, beats y escenas.",
+    "Generar o editar una escena individual.",
+    "Modificar un dato estructurado de personaje o mundo.",
+    "Detectar entidades, escenas y referencias potencialmente afectadas.",
+    "Generar un informe de impacto.",
+    "Proponer correcciones independientes.",
+    "Aprobar o rechazar propuestas una por una.",
+    "Crear una nueva revisión y conservar la anterior.",
+    "Comparar revisiones.",
+    "Ejecutar validaciones de continuidad.",
+    "Exportar una versión consistente del guion."
+  ],
+  "initial_success_metrics": [
+    {
+      "metric": "impact_recall_on_curated_cases",
+      "definition": "Porcentaje de impactos conocidos detectados en un conjunto de casos de prueba",
+      "initial_target": ">= 85%"
+    },
+    {
+      "metric": "unauthorized_canon_mutations",
+      "definition": "Cantidad de modificaciones canónicas sin aprobación válida",
+      "initial_target": "0"
+    },
+    {
+      "metric": "revision_recoverability",
+      "definition": "Porcentaje de revisiones que pueden reconstruirse o restaurarse",
+      "initial_target": "100%"
+    },
+    {
+      "metric": "proposal_acceptance_rate",
+      "definition": "Porcentaje de propuestas de IA aceptadas sin edición y con edición",
+      "initial_target": "medir, no optimizar todavía"
+    },
+    {
+      "metric": "time_to_impact_report",
+      "definition": "Tiempo desde una solicitud de cambio hasta el informe de impacto",
+      "initial_target": "definir luego de pruebas con proyectos reales"
+    }
+  ],
+  "required_test_scenarios": [
+    "cambiar la edad de un personaje",
+    "cambiar la profesión de un personaje",
+    "eliminar o archivar un personaje",
+    "eliminar una escena",
+    "mover un acontecimiento en la cronología",
+    "adelantar la revelación de un secreto",
+    "cambiar una regla del mundo",
+    "alterar una relación entre personajes",
+    "modificar un objeto narrativo importante",
+    "aplicar parcialmente propuestas aprobadas",
+    "fallar durante una aplicación y comprobar rollback",
+    "intentar una modificación canónica sin permisos",
+    "cambiar de modelo de IA y comparar resultados"
+  ],
+  "open_questions_to_record_not_guess": [
+    "Formato prioritario de exportación: Fountain, FDX, PDF u otros.",
+    "Edición simultánea en tiempo real o colaboración asincrónica para el MVP.",
+    "Modelo de permisos exacto por organización, proyecto y documento.",
+    "Tecnología frontend, backend y despliegue.",
+    "Proveedor o proveedores iniciales de IA.",
+    "Política de retención y uso de datos por proveedor.",
+    "Unidad mínima de versionado: entidad, escena, documento o revisión agregada.",
+    "Nivel de automatización permitido al aplicar cambios relacionados.",
+    "Compatibilidad inicial con guiones existentes.",
+    "Mercado inicial: uso interno de productora, SaaS o ambos."
+  ],
+  "antigravity_work_instructions": [
+    "Antes de modificar archivos, inspecciona la estructura actual y evita sobrescribir documentación útil.",
+    "Genera un Implementation Plan que enumere archivos nuevos, archivos modificados y decisiones pendientes.",
+    "Crea la estructura indicada de forma incremental.",
+    "No construyas todavía autenticación, base de datos, frontend ni agentes productivos.",
+    "No agregues dependencias de software para esta fase documental.",
+    "Cuando una decisión no esté definida, regístrala como open-question.",
+    "Incluye diagramas Mermaid para el modelo de dominio, flujo de cambio y arquitectura lógica.",
+    "Crea referencias cruzadas entre documentos.",
+    "Valida que todos los archivos indicados existan.",
+    "Comprueba que el JSON original siga siendo válido y consérvalo en docs/bootstrap/antigravity-bootstrap.json.",
+    "Entrega un Walkthrough final con estructura creada, decisiones registradas, preguntas abiertas y próximos pasos."
+  ],
+  "acceptance_criteria": [
+    "Existe una única entrada PROJECT_CONTEXT.md que orienta a personas y agentes.",
+    "La documentación distingue claramente canon del producto, hipótesis y preguntas abiertas.",
+    "Las entidades y relaciones principales están modeladas.",
+    "Las invariantes están documentadas y vinculadas a pruebas.",
+    "El flujo de cambio completo está diagramado.",
+    "Los agentes tienen roles y permisos conceptuales explícitos.",
+    "La arquitectura evita que los agentes escriban canon directamente.",
+    "Hay ADR para las cinco decisiones fundacionales.",
+    "Cada requisito crítico tiene una forma de verificación.",
+    "La documentación se encuentra dentro del repositorio y puede versionarse con Git.",
+    "El skill de proyecto existe en .agents/skills/writers-room-architecture/SKILL.md.",
+    "No se implementaron componentes productivos fuera del alcance de esta fase."
+  ],
+  "final_response_format": {
+    "include": [
+      "resumen de trabajo realizado",
+      "árbol de archivos creado",
+      "decisiones aceptadas",
+      "preguntas abiertas",
+      "riesgos encontrados",
+      "criterios de aceptación verificados",
+      "recomendación del siguiente paso"
+    ]
+  }
+}
