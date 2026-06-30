@@ -14,9 +14,13 @@
 - **Objetivo**: Implementar la base de datos (PostgreSQL), entidades estructurales (Personaje, Escena, Regla) y versionado sin IA.
 - **Entregables**: API REST/GraphQL de dominio, esquema de BD, tests de transacciones atómicas.
 
-### Fase 3: Integración de Motor de Impacto e IA
-- **Objetivo**: Conectar los agentes para generar propuestas e informes de impacto de forma controlada.
-- **Entregables**: Adaptadores de IA, validación de schemas JSON, generación de `ImpactReport`.
+### Fase 3A: Motor de Impacto e Integración Local (Ollama)
+- **Objetivo**: Validar el motor determinístico, contratos estructurados (Zod), auditoría (AgentRuns) y gobernanza conectando directamente a una instancia local de Ollama.
+- **Entregables**: Esquema de BD para impactos y propuestas operacionales, adaptadores `AiOrchestrator` (Mock y Ollama), validación de transacciones y Dry-Runs.
+
+### Fase 3B: Orquestación Distribuida (OpenClaw Gateway)
+- **Objetivo**: Delegar el enrutamiento de modelos, fallback y agentes autónomos concurrentes al Gateway.
+- **Entregables**: Adaptador `OpenClawAiOrchestrator`, roles independientes, evaluación de métricas de calidad.
 
 ### Fase 4: Experiencia de Usuario (Frontend)
 - **Objetivo**: Interfaz para que el guionista interactúe con el canon, previsualice y apruebe cambios.

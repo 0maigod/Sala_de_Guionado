@@ -25,6 +25,8 @@ Cada decisión debe registrarse utilizando la plantilla definida en `docs/templa
 - [ADR-0015: Paginación y fragmentación de propuestas (Proposal Batches)](ADR-0015-proposal-pagination-and-batches.md)
 - [ADR-0016: Visualización y validación de dependencias (Dry-run)](ADR-0016-dependency-validation-dry-run.md)
 - [ADR-0017: Conflictos optimistas y replanificación estricta](ADR-0017-strict-optimistic-conflict-resolution.md)
+- [ADR-0018: Next.js Modular Monolith First](ADR-0018-nextjs-modular-monolith.md)
+- [ADR-0019: Gobernanza narrativa, perspectivas aisladas y autoridad del Showrunner](ADR-0019-narrative-governance-and-showrunner-authority.md)
 
 ## Decisiones Propuestas
 

@@ -20,7 +20,7 @@ Para comprender la visión, el dominio y las decisiones técnicas de este proyec
 10. [Roadmap del MVP](docs/09-mvp-roadmap.md)
 11. [Glosario](docs/10-glossary.md)
 
-Además, es vital revisar los [Architecture Decision Records (ADRs)](docs/decisions/README.md) aceptados, que ahora cubren stack tecnológico, orquestación IA, revisiones, identificadores, dependencias, dry-runs y resolución estricta de conflictos.
+Además, es vital revisar los [Architecture Decision Records (ADRs)](docs/decisions/README.md) aceptados, que ahora cubren stack tecnológico, orquestación IA, revisiones, identificadores, dependencias, dry-runs, resolución estricta de conflictos y gobernanza narrativa (ADR-0019).
 
 ## Resolución de Contradicciones
 
@@ -44,8 +44,9 @@ Toda decisión o información en la documentación debe estar etiquetada clarame
 4. **No hay Mutación IA Directa**: Las propuestas generadas se validan (ADR-0009) y no alteran directamente el canon (ADR-0001, ADR-0003).
 5. **Validación Autoritaria en Backend**: El servidor no confía ciegamente en selecciones o dry-runs del cliente; revalida rigurosamente la coherencia de los grafos operativos (ADR-0016).
 6. **Resolución Estricta**: No existen fusiones automáticas (force merges) ante conflictos de versión optimista. Se fuerza siempre a una replanificación formal y aprobación humana (ADR-0017).
+7. **Autoridad Editorial Unificada y Aislamiento**: Los agentes analistas operan en aislamiento sin debatir. Toda autoridad editorial recae en VONCLO (Showrunner), quien produce borradores narrativos pero no emite operaciones técnicas de base de datos directas (ADR-0019).
 
 ---
 
-*Última actualización: 2026-06-26*
+*Última actualización: 2026-06-30*
 *Estado: `[accepted]`*

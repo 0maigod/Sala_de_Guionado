@@ -5,8 +5,9 @@ import { MockOIDCVerifier } from '@/modules/auth/infrastructure/MockOIDCVerifier
 const authVerifier = new MockOIDCVerifier();
 const useCase = new CreateCharacterUseCase();
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const resolvedParams = await params;
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     const result = await useCase.execute({
-      projectId: params.id,
+      projectId: resolvedParams.id,
       authorId: payload.sub as string,
       name,
       role,

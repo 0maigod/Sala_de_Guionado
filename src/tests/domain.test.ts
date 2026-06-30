@@ -13,6 +13,17 @@ const client = postgres(connectionString, { prepare: false });
 const testDb = drizzle(client, { schema });
 
 describe('UUIDv7 and Domain Invariants', () => {
+  beforeAll(async () => {
+    await client`
+      CREATE OR REPLACE FUNCTION prevent_update_revisions() RETURNS trigger AS $$
+      BEGIN
+        RAISE EXCEPTION 'Updates are not allowed on revisions table. It is an append-only log.';
+      END;
+      $$ LANGUAGE plpgsql;
+    `;
+    await client`DROP TRIGGER IF EXISTS no_update_revisions ON revisions`;
+    await client`CREATE TRIGGER no_update_revisions BEFORE UPDATE ON revisions FOR EACH ROW EXECUTE FUNCTION prevent_update_revisions()`;
+  });
   it('should verify Mock OIDC JWT signature and claims cryptographically', async () => {
     const secretStr = 'super-secret-key-for-testing-only-do-not-use';
     process.env.MOCK_JWT_SECRET = secretStr;
@@ -34,17 +45,20 @@ describe('UUIDv7 and Domain Invariants', () => {
   });
 
   it('should generate valid UUIDv7 that are temporally ordered', async () => {
-    const users = await testDb.insert(schema.users).values([
-      { email: `test1_${Date.now()}@test.com` },
-      { email: `test2_${Date.now()}@test.com` }
+    const [user] = await testDb.insert(schema.users).values({ email: `test1_${Date.now()}@test.com` }).returning();
+    const [project] = await testDb.insert(schema.projects).values({ name: 'Test' }).returning();
+
+    const requests = await testDb.insert(schema.changeRequests).values([
+      { projectId: project.id, authorId: user.id, baseRevisionId: project.id, intentText: 'Change 1' },
+      { projectId: project.id, authorId: user.id, baseRevisionId: project.id, intentText: 'Change 2' }
     ]).returning();
 
-    expect(users).toHaveLength(2);
-    const id1 = users[0].id;
-    const id2 = users[1].id;
+    expect(requests).toHaveLength(2);
+    const id1 = requests[0].id;
+    const id2 = requests[1].id;
     
     expect(id1).not.toBe(id2);
-    // UUIDv7 has '7' in the 15th position
+    // UUIDv7 has '7' in the 15th position (index 14)
     expect(id1.charAt(14)).toBe('7');
     expect(id2.charAt(14)).toBe('7');
   });

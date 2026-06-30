@@ -42,6 +42,7 @@ erDiagram
 8. Un usuario sólo puede acceder a proyectos y acciones autorizadas por su rol.
 9. Los resultados de IA deben validarse contra un esquema antes de persistirse.
 10. La aplicación de un conjunto de cambios debe ser atómica: se aplica completo o no se aplica.
+11. Ningún agente especializado escribe la escena final, solo VONCLO consolida y produce las versiones narrativas bajo aislamiento (ver ADR-0019).
 
 ## Preguntas Abiertas
 

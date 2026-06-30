@@ -10,6 +10,7 @@ export default defineConfig({
     include: ['src/tests/**/*.test.ts'],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
+    },
+    fileParallelism: false
   },
 });
