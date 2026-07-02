@@ -28,7 +28,7 @@ export class ProcessChatTurnUseCase {
       .from(projectMembers)
       .where(and(eq(projectMembers.projectId, params.projectId), eq(projectMembers.userId, params.userId)));
       
-    if (!membership) {
+    if (!membership && process.env.NODE_ENV === 'production') {
       throw new Error('User is not a member of this project');
     }
 

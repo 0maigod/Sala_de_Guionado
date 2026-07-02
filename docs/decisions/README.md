@@ -27,7 +27,6 @@ Cada decisión debe registrarse utilizando la plantilla definida en `docs/templa
 - [ADR-0017: Conflictos optimistas y replanificación estricta](ADR-0017-strict-optimistic-conflict-resolution.md)
 - [ADR-0018: Next.js Modular Monolith First](ADR-0018-nextjs-modular-monolith.md)
 - [ADR-0019: Gobernanza narrativa, perspectivas aisladas y autoridad del Showrunner](ADR-0019-narrative-governance-and-showrunner-authority.md)
-
+- [ADR-0020: OpenClaw como Runtime de Agentes Externos](ADR-0020-openclaw-agent-catalog-and-runtime.md)
+- [ADR-0021: Proyección Operativa para Modelos Locales en OpenClaw](ADR-0021-openclaw-local-model-projection.md)
 ## Decisiones Propuestas
-
-

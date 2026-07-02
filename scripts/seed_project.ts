@@ -1,6 +1,6 @@
 import { db } from '../src/db';
 import * as schema from '../src/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 
 // Reusable fixed IDs for deterministic execution
@@ -21,11 +21,50 @@ async function seed() {
 
   if (reset) {
     console.log('Modo --reset activo. Limpiando proyecto previo...');
+    const projectThreads = await db.select({ id: schema.chatThreads.id }).from(schema.chatThreads).where(eq(schema.chatThreads.projectId, PROJECT_ID));
+    for (const thread of projectThreads) {
+        const messages = await db.select({ id: schema.chatMessages.id }).from(schema.chatMessages).where(eq(schema.chatMessages.threadId, thread.id));
+        for (const msg of messages) {
+           const turns = await db.select({ id: schema.chatTurns.id }).from(schema.chatTurns).where(eq(schema.chatTurns.messageId, msg.id));
+           for (const turn of turns) {
+               await db.delete(schema.chatArtifacts).where(eq(schema.chatArtifacts.turnId, turn.id));
+               await db.delete(schema.chatTurns).where(eq(schema.chatTurns.id, turn.id));
+           }
+           await db.delete(schema.chatMessages).where(eq(schema.chatMessages.id, msg.id));
+        }
+    }
+    await db.delete(schema.chatThreads).where(eq(schema.chatThreads.projectId, PROJECT_ID));
+
+    await db.delete(schema.auditEvents).where(eq(schema.auditEvents.projectId, PROJECT_ID));
+    await db.delete(schema.agentRuns).where(eq(schema.agentRuns.projectId, PROJECT_ID));
+    await db.delete(schema.showrunnerRuns).where(eq(schema.showrunnerRuns.projectId, PROJECT_ID));
+    
+    // Impact tables
+    const projectCRs = await db.select({ id: schema.changeRequests.id }).from(schema.changeRequests).where(eq(schema.changeRequests.projectId, PROJECT_ID));
+    for (const cr of projectCRs) {
+       const reports = await db.select({ id: schema.impactReports.id }).from(schema.impactReports).where(eq(schema.impactReports.changeRequestId, cr.id));
+       for (const r of reports) {
+          await db.delete(schema.impactItems).where(eq(schema.impactItems.reportId, r.id));
+          await db.delete(schema.changeProposals).where(eq(schema.changeProposals.reportId, r.id));
+       }
+       await db.delete(schema.impactReports).where(eq(schema.impactReports.changeRequestId, cr.id));
+    }
+    await db.delete(schema.changeRequests).where(eq(schema.changeRequests.projectId, PROJECT_ID));
+    
+    await db.delete(schema.mechanicalPerspectiveBundles).where(eq(schema.mechanicalPerspectiveBundles.baseRevisionId, REVISION_ID));
+    await db.delete(schema.specialistPerspectives).where(eq(schema.specialistPerspectives.baseRevisionId, REVISION_ID));
+    await db.delete(schema.perspectiveSessions).where(eq(schema.perspectiveSessions.baseRevisionId, REVISION_ID));
     await db.delete(schema.sceneVersions).where(eq(schema.sceneVersions.revisionId, REVISION_ID));
     await db.delete(schema.characterVersions).where(eq(schema.characterVersions.revisionId, REVISION_ID));
     await db.delete(schema.scenes).where(eq(schema.scenes.projectId, PROJECT_ID));
     await db.delete(schema.characters).where(eq(schema.characters.projectId, PROJECT_ID));
     await db.delete(schema.revisions).where(eq(schema.revisions.projectId, PROJECT_ID));
+    await db.delete(schema.projectAgentAssignments).where(eq(schema.projectAgentAssignments.projectId, PROJECT_ID));
+    
+    // Delete global agents just in case for a clean reset
+    await db.delete(schema.agentExecutionBriefs).where(sql`not exists (select 1 from project_agent_assignments where execution_brief_id = agent_execution_briefs.id)`);
+    await db.delete(schema.externalAgentConnections).where(sql`not exists (select 1 from project_agent_assignments where external_agent_connection_id = external_agent_connections.id)`);
+    
     await db.delete(schema.projectMembers).where(eq(schema.projectMembers.projectId, PROJECT_ID));
     await db.delete(schema.projectCounters).where(eq(schema.projectCounters.projectId, PROJECT_ID));
     await db.delete(schema.projects).where(eq(schema.projects.id, PROJECT_ID));
@@ -119,6 +158,45 @@ async function seed() {
     { sceneId: sc3Id, revisionId: REVISION_ID, position: 3, heading: 'INT. DEPARTAMENTO DE MARTÍN - DÍA', summary: 'Martín abandona la habitación sin saber quién lo traicionó, pero presiente que es alguien cercano.' },
     { sceneId: sc4Id, revisionId: REVISION_ID, position: 4, heading: 'EXT. PUERTO - TARDE', summary: 'Martín se enfrenta a matones de Elena. Está en desventaja.' },
     { sceneId: sc5Id, revisionId: REVISION_ID, position: 5, heading: 'INT. BODEGA - NOCHE', summary: 'Confrontación final entre Martín y Elena. Tomás observa desde las sombras.' },
+  ]);
+
+  // 7. Agents (Connections, Briefs, Assignments)
+  
+  // Upsert connections
+  const conns = await db.insert(schema.externalAgentConnections).values([
+    { id: randomUUID(), provider: 'openclaw', externalAgentId: 'bartis', displayNameSnapshot: 'BARTIS', status: 'available' },
+    { id: randomUUID(), provider: 'openclaw', externalAgentId: 'conti', displayNameSnapshot: 'CONTI', status: 'available' },
+    { id: randomUUID(), provider: 'openclaw', externalAgentId: 'vonclo', displayNameSnapshot: 'VONCLO', status: 'available' }
+  ]).onConflictDoUpdate({
+    target: [schema.externalAgentConnections.provider, schema.externalAgentConnections.externalAgentId],
+    set: { status: 'available' }
+  }).returning();
+  
+  const connBId = conns.find(c => c.externalAgentId === 'bartis')!.id;
+  const connCId = conns.find(c => c.externalAgentId === 'conti')!.id;
+  const connVId = conns.find(c => c.externalAgentId === 'vonclo')!.id;
+
+  const briefs = await db.insert(schema.agentExecutionBriefs).values([
+    { id: randomUUID(), stableKey: 'narrative-architect', version: 1, externalAgentConnectionId: connBId, roleSummary: 'Narrative Architect', responsibilitiesJson: [], prohibitionsJson: [], outputContract: 'specialist-v1', outputContractVersion: '1.0', createdBy: user.id },
+    { id: randomUUID(), stableKey: 'continuity-analyst', version: 1, externalAgentConnectionId: connCId, roleSummary: 'Continuity Analyst', responsibilitiesJson: [], prohibitionsJson: [], outputContract: 'specialist-v1', outputContractVersion: '1.0', createdBy: user.id },
+    { id: randomUUID(), stableKey: 'showrunner', version: 1, externalAgentConnectionId: connVId, roleSummary: 'Showrunner', responsibilitiesJson: [], prohibitionsJson: [], outputContract: 'showrunner-v1', outputContractVersion: '1.0', createdBy: user.id }
+  ]).onConflictDoUpdate({
+    target: [schema.agentExecutionBriefs.stableKey, schema.agentExecutionBriefs.version],
+    set: { 
+        roleSummary: sql`EXCLUDED.role_summary`,
+        responsibilitiesJson: sql`EXCLUDED.responsibilities_json`,
+        prohibitionsJson: sql`EXCLUDED.prohibitions_json`
+    }
+  }).returning();
+
+  const briefBId = briefs.find(b => b.stableKey === 'narrative-architect')!.id;
+  const briefCId = briefs.find(b => b.stableKey === 'continuity-analyst')!.id;
+  const briefVId = briefs.find(b => b.stableKey === 'showrunner')!.id;
+
+  await db.insert(schema.projectAgentAssignments).values([
+    { projectId: project.id, externalAgentConnectionId: connBId, executionRole: 'specialist', executionBriefId: briefBId, outputContract: 'specialist-v1', required: true, displayOrder: 1 },
+    { projectId: project.id, externalAgentConnectionId: connCId, executionRole: 'specialist', executionBriefId: briefCId, outputContract: 'specialist-v1', required: true, displayOrder: 2 },
+    { projectId: project.id, externalAgentConnectionId: connVId, executionRole: 'showrunner', executionBriefId: briefVId, outputContract: 'showrunner-v1', required: true, displayOrder: 3 }
   ]);
 
   console.log('✅ Proyecto semilla creado exitosamente.');

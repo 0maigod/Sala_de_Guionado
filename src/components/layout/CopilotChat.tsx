@@ -16,6 +16,12 @@ export default function CopilotChat() {
     }
   };
 
+  const availableAgents = [
+    { id: 'Screenwriter', label: 'Screenwriter', color: 'var(--accent-purple)' },
+    { id: 'Continuity', label: 'Continuity Analyst', color: 'var(--accent-cyan)' },
+    { id: 'Narrative', label: 'Narrative Architect', color: 'var(--accent-green)' },
+  ];
+
   return (
     <div className="flex flex-col h-full bg-black/20">
       <div className="flex items-center justify-between p-4 border-b border-[var(--glass-border)] min-w-[384px]">
@@ -57,39 +63,38 @@ export default function CopilotChat() {
       <div className="p-4 border-t border-[var(--glass-border)] min-w-[384px] bg-[var(--bg-panel-hover)]">
         
         {/* Context / Target Indicator */}
-        <div className="mb-2 flex items-center gap-2">
-          <span className="text-xs px-2 py-1 rounded-md bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center gap-1">
+        {/* Context / Target Indicator & Agent Multi-selector */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs px-2 py-1 rounded-md bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center gap-1 cursor-default opacity-80">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-purple)]"></span>
             Target: Beat 2
           </span>
-        </div>
-
-        {/* Agent Multi-selector */}
-        <div className="mb-2 relative">
-          <button 
-            onClick={() => setIsAgentMenuOpen(!isAgentMenuOpen)}
-            className="text-xs flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-          >
-            <Brain size={14} /> 
-            {selectedAgents.length === 0 ? "Orquestador Automático" : `${selectedAgents.length} Agentes Seleccionados`}
-          </button>
           
-          {isAgentMenuOpen && (
-            <div className="absolute bottom-6 left-0 bg-[#1a1a24] border border-[var(--glass-border)] rounded-lg shadow-xl p-2 w-48 z-20">
-              <label className="flex items-center gap-2 p-1.5 hover:bg-white/5 rounded cursor-pointer text-sm">
-                <input type="checkbox" checked={selectedAgents.includes('Screenwriter')} onChange={() => toggleAgent('Screenwriter')} className="accent-[var(--accent-purple)]" />
-                Screenwriter
-              </label>
-              <label className="flex items-center gap-2 p-1.5 hover:bg-white/5 rounded cursor-pointer text-sm">
-                <input type="checkbox" checked={selectedAgents.includes('Continuity')} onChange={() => toggleAgent('Continuity')} className="accent-[var(--accent-cyan)]" />
-                Continuity Analyst
-              </label>
-              <label className="flex items-center gap-2 p-1.5 hover:bg-white/5 rounded cursor-pointer text-sm">
-                <input type="checkbox" checked={selectedAgents.includes('Narrative')} onChange={() => toggleAgent('Narrative')} className="accent-[var(--accent-green)]" />
-                Narrative Architect
-              </label>
-            </div>
-          )}
+          <div className="h-4 w-px bg-white/10 mx-1"></div>
+          
+          <span className="text-[10px] uppercase tracking-wider text-white/40 mr-1">Agents:</span>
+          {availableAgents.map(agent => {
+            const isSelected = selectedAgents.includes(agent.id);
+            return (
+              <button
+                key={agent.id}
+                onClick={() => toggleAgent(agent.id)}
+                className={`text-xs px-2 py-1 rounded-md flex items-center gap-1 transition-all ${
+                  isSelected 
+                    ? `bg-[${agent.color}]/20 text-[${agent.color}] font-medium shadow-[0_0_8px_${agent.color}40]` 
+                    : 'bg-white/5 text-[var(--text-muted)] hover:bg-white/10'
+                }`}
+                style={{ 
+                  color: isSelected ? agent.color : undefined,
+                  backgroundColor: isSelected ? `color-mix(in srgb, ${agent.color} 20%, transparent)` : undefined,
+                  boxShadow: isSelected ? `0 0 8px color-mix(in srgb, ${agent.color} 40%, transparent)` : undefined
+                }}
+              >
+                <Brain size={12} className={isSelected ? 'animate-pulse' : 'opacity-50'} />
+                {agent.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative">

@@ -2,42 +2,72 @@ import React from 'react';
 import { PerspectiveConsolidationViewModel } from './WritersRoomWorkflowViewModel';
 
 export function PerspectiveTensionMap({ consolidation }: { consolidation: PerspectiveConsolidationViewModel }) {
-  if (!consolidation || !consolidation.items || consolidation.items.length === 0) return null;
+  if (!consolidation) return null;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
-      <h3 className="font-bold text-gray-800 mb-3 flex items-center">
-        <span className="mr-2">🗺️</span> Mapa de Tensiones (Mecánico)
+    <div className="bg-[var(--bg-primary)] border border-white/10 rounded-md p-4 shadow-sm text-sm">
+      <h3 className="font-bold text-[var(--text-primary)] mb-4 flex items-center">
+        <span className="mr-2">🗺️</span> Mapa de Tensiones (Mecánico v{consolidation.thematicGroups ? '1.0' : '0'})
       </h3>
-      <div className="space-y-3">
-        {consolidation.items.map((item, idx) => {
-          let badgeColor = 'bg-gray-100 text-gray-800';
-          let borderLeft = 'border-l-gray-300';
-          
-          if (item.status === 'conflict') {
-            badgeColor = 'bg-red-100 text-red-800';
-            borderLeft = 'border-l-red-400';
-          } else if (item.status === 'coincidence') {
-            badgeColor = 'bg-green-100 text-green-800';
-            borderLeft = 'border-l-green-400';
-          }
 
-          return (
-            <div key={idx} className={`border-l-4 ${borderLeft} bg-gray-50 p-3 text-sm rounded-r-md flex flex-col`}>
-              <div className="flex justify-between items-start mb-2">
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badgeColor}`}>
-                  {item.status.toUpperCase()}
-                </span>
-                <span className="text-xs text-gray-500 font-mono">{item.impactType}</span>
+      {consolidation.agreements?.length > 0 && (
+        <div className="mb-4">
+          <h4 className="font-semibold text-green-400 mb-2">🤝 Coincidencias ({consolidation.agreements.length})</h4>
+          <div className="space-y-2">
+            {consolidation.agreements.map((a, i) => (
+              <div key={i} className="border-l-4 border-green-500 bg-white/5 p-2 rounded">
+                <p className="text-[var(--text-secondary)] italic">"{a.description}"</p>
+                <div className="text-xs text-[var(--text-muted)] mt-1">
+                  Entre: {a.sourcePerspectiveId.substring(0,8)} y {a.targetPerspectiveId.substring(0,8)}
+                </div>
               </div>
-              <p className="text-gray-700 italic mb-2">"{item.evidence}"</p>
-              <div className="flex gap-2 flex-wrap">
-                 {item.profile && <span className="text-xs bg-white border px-1.5 py-0.5 rounded text-gray-600">{item.profile}</span>}
+            ))}
+          </div>
+        </div>
+      )}
+
+      {consolidation.tensions?.length > 0 && (
+        <div className="mb-4">
+          <h4 className="font-semibold text-red-400 mb-2">⚠️ Tensiones u Oposiciones ({consolidation.tensions.length})</h4>
+          <div className="space-y-2">
+            {consolidation.tensions.map((t, i) => (
+              <div key={i} className="border-l-4 border-red-500 bg-white/5 p-2 rounded">
+                <p className="text-[var(--text-secondary)] italic">"{t.description}"</p>
+                <div className="text-xs text-[var(--text-muted)] mt-1">
+                  Entre: {t.sourcePerspectiveId.substring(0,8)} y {t.targetPerspectiveId.substring(0,8)}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {consolidation.independentObservations?.length > 0 && (
+        <div className="mb-4">
+          <h4 className="font-semibold text-blue-400 mb-2">📌 Observaciones Independientes ({consolidation.independentObservations.length})</h4>
+          <div className="space-y-2">
+            {consolidation.independentObservations.map((obs, i) => (
+              <div key={i} className="border-l-4 border-blue-500 bg-white/5 p-2 rounded">
+                <p className="font-medium text-[var(--text-secondary)]">{obs.agentId} ({obs.discipline})</p>
+                <p className="text-[var(--text-muted)] italic">"{obs.summary}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {consolidation.missingAgents?.length > 0 && (
+        <div className="mb-4">
+          <h4 className="font-semibold text-yellow-400 mb-2">⏳ Agentes Ausentes o Fallidos</h4>
+          <div className="flex gap-2 flex-wrap">
+            {consolidation.missingAgents.map((ma, i) => (
+              <span key={i} className={`text-xs px-2 py-1 rounded border ${ma.required ? 'border-red-500/50 text-red-400' : 'border-yellow-500/50 text-yellow-400'}`}>
+                {ma.externalAgentId} ({ma.required ? 'Requerido' : 'Opcional'})
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

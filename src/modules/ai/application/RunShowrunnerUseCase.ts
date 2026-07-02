@@ -1,167 +1,323 @@
-import { db } from '@/db';
-import { changeRequests, showrunnerRuns, agentRuns, projects, impactReports } from '@/db/schema';
-import { eq } from 'drizzle-orm';
-import { createAgentExecutor } from '../../ai/infrastructure/createAgentExecutor';
-import { ConsolidatedPerspectives } from './MechanicalPerspectiveConsolidator';
-import { ShowrunnerResult, ShowrunnerResultSchema } from '../contracts/showrunner';
+import { db } from '../../../db';
+import { projectAgentAssignments, externalAgentConnections, perspectiveSessions, specialistPerspectives, mechanicalPerspectiveBundles, agentExecutionBriefs } from '../../../db/schema/agents';
+import { showrunnerRuns, agentRuns, changeRequests } from '../../../db/schema/impact';
+import { eq, and } from 'drizzle-orm';
+import { WorkflowEventPublisher } from './WorkflowEventPublisher';
+import { createOpenClawExecutor } from '../infrastructure/createOpenClawExecutor';
+import { ShowrunnerInput, ShowrunnerResultSchema } from '../domain/ShowrunnerContracts';
+import { CompileProposalOperationsUseCase } from './CompileProposalOperationsUseCase';
+import { randomUUID } from 'crypto';
 
-export class GovernancePipelineError extends Error {
-  public code?: string;
-  public detail?: string;
-  public constraint?: string;
-  public table?: string;
-
-  constructor(message: string, cause?: any) {
-    super(message);
-    this.name = 'GovernancePipelineError';
-    if (cause && typeof cause === 'object') {
-      this.code = cause.code;
-      this.detail = cause.detail;
-      this.constraint = cause.constraint_name || cause.constraint;
-      this.table = cause.table_name || cause.table;
-    }
-  }
+export interface RunShowrunnerCommand {
+  projectId: string;
+  perspectiveSessionId: string;
+  workflowRunId?: string;
+  userId: string;
 }
 
 export class RunShowrunnerUseCase {
-  async execute(params: {
-    changeRequestId: string;
-    reportId: string;
-    narrativeContext: string;
-    consolidated: ConsolidatedPerspectives;
-  }): Promise<{ showrunnerRunId: string; result: ShowrunnerResult }> {
-    return await db.transaction(async (tx) => {
-      // 1. Validar explícitamente FKs
-      const [req] = await tx.select().from(changeRequests).where(eq(changeRequests.id, params.changeRequestId));
-      if (!req) throw new GovernancePipelineError('Change request not found');
+  private publisher = new WorkflowEventPublisher();
+  private executor = createOpenClawExecutor();
+  private compiler = new CompileProposalOperationsUseCase();
 
-      const [proj] = await tx.select().from(projects).where(eq(projects.id, req.projectId));
-      if (!proj) throw new GovernancePipelineError('Project not found');
+  async execute(command: RunShowrunnerCommand) {
+    const session = await db.query.perspectiveSessions.findFirst({
+      where: (s, { eq }) => eq(s.id, command.perspectiveSessionId)
+    });
 
-      const [report] = await tx.select().from(impactReports).where(eq(impactReports.id, params.reportId));
-      if (!report) throw new GovernancePipelineError('Impact report (Perspective Session) not found');
+    if (!session) throw new Error("PerspectiveSession not found");
+    if (session.status !== 'completed' && session.status !== 'partially_completed') {
+      throw new Error(`Cannot run showrunner. Session is ${session.status}`);
+    }
 
-      const ai = createAgentExecutor();
-      const orchestratorName = process.env.AI_PROVIDER || 'mock';
+    // Must not have failed required specialists
+    if (session.status === 'failed') {
+      throw new Error("Cannot run showrunner. Required specialists failed.");
+    }
 
-      const prompt = `Actúa como VONCLO, el Showrunner. Tienes autoridad editorial final.
-Recibirás el canon actual, la intención del usuario y perspectivas consolidadas de especialistas.
-Debes adoptar, rechazar o conservar como tensión productiva dichas perspectivas, 
-y proponer los cambios narrativos estructurados requeridos para resolver la solicitud. No propongas operaciones de BD.`;
+    const bundle = await db.query.mechanicalPerspectiveBundles.findFirst({
+      where: (b, { eq }) => eq(b.perspectiveSessionId, command.perspectiveSessionId)
+    });
 
-      const userPrompt = `Canon actual:\n${params.narrativeContext}
-      
-Intención: ${req.intentText}
+    if (!bundle) throw new Error("Mechanical bundle not found");
 
-Perspectivas Consolidadas:
-${JSON.stringify(params.consolidated, null, 2)}`;
+    const showrunnerRows = await db
+      .select({
+        assignment: projectAgentAssignments,
+        connection: externalAgentConnections,
+        brief: agentExecutionBriefs,
+      })
+      .from(projectAgentAssignments)
+      .innerJoin(externalAgentConnections, eq(projectAgentAssignments.externalAgentConnectionId, externalAgentConnections.id))
+      .innerJoin(agentExecutionBriefs, eq(projectAgentAssignments.executionBriefId, agentExecutionBriefs.id))
+      .where(and(
+        eq(projectAgentAssignments.projectId, command.projectId),
+        eq(projectAgentAssignments.executionRole, 'showrunner'),
+        eq(projectAgentAssignments.enabled, true)
+      ))
+      .limit(1);
 
-      const aiResult = await ai.executeTask({
-        projectId: req.projectId,
-        changeRequestId: req.id,
-        taskType: 'showrunner_decision',
-        profile: 'VONCLO',
-        modelProfile: 'showrunner',
-        baseRevisionId: req.baseRevisionId,
-        systemPrompt: prompt,
-        userPrompt: userPrompt,
-        schemaVersion: '1.0',
-        jsonSchema: {
-          type: "object",
-          properties: {
-            editorialDecision: { type: "string" },
-            dispositions: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  agentProfile: { type: "string" },
-                  focusArea: { type: "string" },
-                  status: { type: "string", enum: ["adopted", "rejected", "conserved_as_tension"] },
-                  reasoning: { type: "string" }
-                },
-                required: ["agentProfile", "focusArea", "status", "reasoning"]
-              }
-            },
-            narrativeArtifact: { type: "object" },
-            proposedChanges: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  targetReference: { type: "string" },
-                  targetType: { type: "string", enum: ["scene", "character", "fact", "relationship", "structure"] },
-                  action: { type: "string", enum: ["create", "rewrite", "remove", "reorder"] },
-                  intention: { type: "string" },
-                  proposedContent: { type: "object" },
-                  rationale: { type: "string" }
-                },
-                required: ["targetType", "action", "intention", "rationale"]
-              }
-            }
-          },
-          required: ["editorialDecision", "dispositions", "proposedChanges"]
-        },
-        timeoutMs: 300000
+    if (showrunnerRows.length === 0) {
+      throw new Error("SHOWRUNNER_NOT_CONFIGURED");
+    }
+
+    const showrunnerAssignment = showrunnerRows[0].assignment;
+    const connection = showrunnerRows[0].connection;
+    const brief = showrunnerRows[0].brief;
+
+    if (connection.status !== 'available') {
+      throw new Error("SHOWRUNNER_UNAVAILABLE");
+    }
+
+    // Build Perspectives
+    const perspectivesRows = await db
+      .select({
+        perspective: specialistPerspectives,
+        assignment: projectAgentAssignments,
+        connection: externalAgentConnections,
+      })
+      .from(specialistPerspectives)
+      .innerJoin(projectAgentAssignments, eq(specialistPerspectives.assignmentId, projectAgentAssignments.id))
+      .innerJoin(externalAgentConnections, eq(projectAgentAssignments.externalAgentConnectionId, externalAgentConnections.id))
+      .where(eq(specialistPerspectives.perspectiveSessionId, command.perspectiveSessionId));
+
+    const perspectivesInput = perspectivesRows.map(row => ({
+      perspectiveId: row.perspective.id,
+      externalAgentId: row.connection.externalAgentId,
+      displayNameSnapshot: row.connection.displayNameSnapshot,
+      disciplineKey: row.perspective.discipline,
+      disciplineLabel: row.perspective.discipline,
+      summary: row.perspective.summary,
+      findings: row.perspective.findings as any[],
+      risks: row.perspective.risks as any[],
+      alternatives: row.perspective.alternatives as any[],
+      evidence: row.perspective.evidence as any[],
+      unresolvedQuestions: row.perspective.unresolvedQuestions as string[],
+    }));
+
+    const showrunnerInput: ShowrunnerInput = {
+      request: {
+        text: session.requestText,
+        requestedArtifactType: "scene",
+      },
+      projectId: command.projectId,
+      baseRevisionId: session.baseRevisionId,
+      relevantCanon: {},
+      perspectives: perspectivesInput,
+      mechanicalBundle: bundle.resultJson,
+      outputContractVersion: "showrunner-result-v1"
+    };
+
+    // Ensure we have a change request, or create a dummy one for MVP tracking
+    let changeRequestId = command.workflowRunId;
+    if (!changeRequestId) {
+      changeRequestId = randomUUID();
+      await db.insert(changeRequests).values({
+        id: changeRequestId,
+        projectId: command.projectId,
+        authorId: command.userId,
+        baseRevisionId: session.baseRevisionId,
+        intentText: session.requestText,
+        status: 'pending'
       });
+    }
 
-      // Registrar Agent Run estándar para trazabilidad técnica
-      await tx.insert(agentRuns).values({
-        projectId: req.projectId,
-        changeRequestId: req.id,
-        taskType: 'showrunner_decision',
-        profile: 'VONCLO',
-        orchestrator: orchestratorName,
-        provider: aiResult.provider,
-        model: aiResult.model,
-        modelProfile: 'showrunner',
+    const showrunnerRunId = randomUUID();
+    const agentRunId = randomUUID();
+    const sessionKey = `agent:${connection.externalAgentId}:showrunner:${showrunnerRunId}:${agentRunId}`;
+
+    await this.publisher.publish({
+      type: 'showrunner_started',
+      perspectiveSessionId: command.perspectiveSessionId,
+      projectId: command.projectId,
+      userId: command.userId,
+      assignmentId: showrunnerAssignment.id,
+      externalAgentId: connection.externalAgentId,
+      timestamp: new Date().toISOString(),
+      status: 'running'
+    }, true);
+
+    await db.insert(showrunnerRuns).values({
+      id: showrunnerRunId,
+      projectId: command.projectId,
+      changeRequestId: changeRequestId,
+      baseRevisionId: session.baseRevisionId,
+      perspectiveSessionId: session.id,
+      modelProfileId: 'showrunner',
+      status: 'running',
+    });
+
+    const inputJsonStr = JSON.stringify(showrunnerInput, null, 2);
+    let result;
+    
+    try {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          result = await this.executor.execute({
+            agentId: connection.externalAgentId,
+            sessionKey: `${sessionKey}:attempt${attempt}`,
+            input: inputJsonStr,
+            systemPrompt: `Role: ${brief.roleSummary}\nResponsibilities: ${JSON.stringify(brief.responsibilitiesJson)}\nProhibitions: ${JSON.stringify(brief.prohibitionsJson)}\n\nIMPORTANT: OUTPUT STRICT JSON ADHERING TO THE 'showrunner-result-v1' CONTRACT.`,
+            timeoutMs: 300000,
+          });
+          
+          if (!result.rawOutput.includes("⚠️ Agent couldn't generate a response")) {
+             break;
+          }
+          if (attempt === 2) throw new Error("Agent failed to generate response on both attempts.");
+        } catch (execErr) {
+          if (attempt === 2) throw execErr;
+        }
+      }
+
+      if (!result) throw new Error("No result from executor.");
+
+      // Parse JSON with 1 fallback attempt
+      let parsedJson;
+      try {
+        parsedJson = JSON.parse(result.rawOutput);
+      } catch (e) {
+        console.warn("First parse failed, attempting naive extraction...");
+        const jsonMatch = result.rawOutput.match(/```(?:json)?\n([\s\S]*?)\n```/);
+        if (jsonMatch) {
+          parsedJson = JSON.parse(jsonMatch[1]);
+        } else {
+          throw new Error("Invalid JSON: " + result.rawOutput);
+        }
+      }
+
+      const validatedResult = ShowrunnerResultSchema.parse(parsedJson);
+
+      // Validate dispositions refer to valid perspectives
+      const validPerspectiveIds = new Set(perspectivesInput.map(p => p.perspectiveId));
+      for (const disp of validatedResult.dispositions) {
+        if (!validPerspectiveIds.has(disp.perspectiveId)) {
+          throw new Error(`INVALID_PERSPECTIVE_REFERENCE`);
+        }
+      }
+
+      await db.insert(agentRuns).values({
+        id: agentRunId,
+        projectId: command.projectId,
+        changeRequestId: changeRequestId,
+        taskType: 'showrunner',
+        profile: 'showrunner',
+        orchestrator: 'RunShowrunnerUseCase',
+        provider: 'openclaw',
+        model: result.model,
+        baseRevisionId: session.baseRevisionId,
         promptVersion: '1.0',
         schemaVersion: '1.0',
-        baseRevisionId: req.baseRevisionId,
-        requestPayload: { prompt, userPrompt },
-        rawResponse: typeof aiResult.rawResponse === 'string' ? aiResult.rawResponse : JSON.stringify(aiResult.rawResponse),
-        normalizedResponse: aiResult.normalizedResponse,
-        validationStatus: aiResult.validationStatus,
-        durationMs: aiResult.durationMs,
-        errorCode: aiResult.errorCode,
+        executionBriefId: brief.id,
+        executionBriefVersion: brief.version,
+        executionBriefHash: 'hash',
+        executionBriefSnapshotJson: brief,
+        inputSnapshotHash: 'hash',
+        sessionKey: sessionKey,
+        requestPayload: { input: showrunnerInput },
+        rawResponse: result.rawOutput,
+        normalizedResponse: validatedResult,
+        validationStatus: 'success',
+        durationMs: result.durationMs,
       });
 
-      if (aiResult.validationStatus !== 'success' || !aiResult.normalizedResponse) {
-        throw new GovernancePipelineError(`VONCLO Execution Failed: ${aiResult.errorCode}`);
-      }
+      await db.update(showrunnerRuns).set({
+        status: 'completed',
+        agentRunId: agentRunId,
+        decisionsJson: { dispositions: validatedResult.dispositions, rationale: validatedResult.rationale, editorialDecision: validatedResult.editorialDecision },
+        proposedChangesJson: validatedResult.proposedChanges,
+        narrativeArtifactJson: validatedResult.narrativeArtifact,
+        rawOutput: result.rawOutput,
+        completedAt: new Date()
+      }).where(eq(showrunnerRuns.id, showrunnerRunId));
 
-      // Validación Zod
-      const parseResult = ShowrunnerResultSchema.safeParse(aiResult.normalizedResponse);
-      if (!parseResult.success) {
-        throw new GovernancePipelineError(`VONCLO Output Validation Failed: ${parseResult.error.message}`);
-      }
+      await this.publisher.publish({
+        type: 'showrunner_completed',
+        perspectiveSessionId: command.perspectiveSessionId,
+        projectId: command.projectId,
+        userId: command.userId,
+        timestamp: new Date().toISOString(),
+        status: 'completed'
+      }, true);
 
-      const showrunnerResult = parseResult.data;
-      const rawOutputStr = typeof aiResult.rawResponse === 'string' ? aiResult.rawResponse : JSON.stringify(aiResult.rawResponse);
+      // Proposal compiling
+      await this.publisher.publish({
+        type: 'proposal_compiling',
+        perspectiveSessionId: command.perspectiveSessionId,
+        projectId: command.projectId,
+        userId: command.userId,
+        timestamp: new Date().toISOString(),
+        status: 'running'
+      }, true);
 
-      try {
-        // Registrar explícitamente en la tabla de showrunner_runs
-        const [srRun] = await tx.insert(showrunnerRuns).values({
-          projectId: req.projectId,
-          changeRequestId: req.id,
-          baseRevisionId: req.baseRevisionId,
-          perspectiveSessionId: params.reportId,
-          modelProfileId: 'showrunner',
-          status: 'completed',
-          decisionsJson: showrunnerResult.dispositions,
-          proposedChangesJson: showrunnerResult.proposedChanges,
-          narrativeArtifactJson: showrunnerResult.narrativeArtifact || null,
-          rawOutput: rawOutputStr,
-        }).returning();
+      const proposalId = await this.compiler.execute({
+        projectId: command.projectId,
+        showrunnerRunId: showrunnerRunId,
+        baseRevisionId: session.baseRevisionId,
+        changeRequestId: changeRequestId,
+        result: validatedResult,
+        userId: command.userId,
+      });
 
-        return {
-          showrunnerRunId: srRun.id,
-          result: showrunnerResult
-        };
-      } catch (err: any) {
-        throw new GovernancePipelineError('Failed to persist showrunner run', err);
-      }
-    });
+      await this.publisher.publish({
+        type: 'proposal_ready',
+        perspectiveSessionId: command.perspectiveSessionId,
+        projectId: command.projectId,
+        userId: command.userId,
+        timestamp: new Date().toISOString(),
+        status: 'completed',
+        details: { proposalId }
+      }, true);
+
+      return { showrunnerRunId, validatedResult, proposalId };
+
+    } catch (error: any) {
+      const isInvalidRef = error.message.includes('INVALID_PERSPECTIVE_REFERENCE');
+      const isZodError = error.name === 'ZodError';
+      
+      await db.insert(agentRuns).values({
+        id: agentRunId,
+        projectId: command.projectId,
+        changeRequestId: changeRequestId,
+        taskType: 'showrunner',
+        profile: 'showrunner',
+        orchestrator: 'RunShowrunnerUseCase',
+        provider: 'openclaw',
+        model: 'unknown',
+        baseRevisionId: session.baseRevisionId,
+        promptVersion: '1.0',
+        schemaVersion: '1.0',
+        executionBriefId: brief.id,
+        executionBriefVersion: brief.version,
+        executionBriefHash: 'hash',
+        executionBriefSnapshotJson: brief,
+        inputSnapshotHash: 'hash',
+        sessionKey: sessionKey,
+        requestPayload: { input: showrunnerInput },
+        rawResponse: '',
+        validationStatus: 'failed',
+        errorCode: isInvalidRef ? 'INVALID_PERSPECTIVE_REFERENCE' : (isZodError ? 'ZOD_VALIDATION_FAILED' : 'OPENCLAW_UNAVAILABLE'),
+        durationMs: 0,
+      });
+
+      await db.update(showrunnerRuns).set({
+        status: 'failed',
+        agentRunId: agentRunId,
+        error: error.message,
+        completedAt: new Date()
+      }).where(eq(showrunnerRuns.id, showrunnerRunId));
+
+      await this.publisher.publish({
+        type: 'showrunner_failed',
+        perspectiveSessionId: command.perspectiveSessionId,
+        projectId: command.projectId,
+        userId: command.userId,
+        timestamp: new Date().toISOString(),
+        status: 'failed',
+        details: { error: error.message }
+      }, true);
+
+      throw error;
+    }
   }
 }
-

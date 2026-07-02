@@ -13,6 +13,7 @@ import { HumanReviewActions } from './HumanReviewActions';
 import { DryRunResultPanel } from './DryRunResultPanel';
 import { WorkflowFailurePanel } from './WorkflowFailurePanel';
 import { AppliedRevisionPanel } from './AppliedRevisionPanel';
+import { AgentCard } from './AgentCard';
 
 export interface WritersRoomChatProps {
   projectId: string;
@@ -32,6 +33,49 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
     progress: { stage: 'request_received', status: 'pending' },
     perspectives: [],
   });
+
+  const [assignedAgents, setAssignedAgents] = useState<any[]>([]);
+  
+  useEffect(() => {
+    const fetchAgents = async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/agents`);
+        if (res.ok) {
+          setAssignedAgents(await res.json());
+        }
+      } catch (e) {
+        console.error("Failed to load assigned agents", e);
+      }
+    };
+    const fetchState = async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/chat/state`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.state) {
+            setWorkflowState(prev => ({
+              ...prev,
+              progress: {
+                stage: data.state.status === 'proposed' ? 'proposal_ready' : 'request_received', // simplify for MVP
+                status: 'completed',
+                workflowRunId: data.state.changeRequestId,
+                changeRequestId: data.state.changeRequestId,
+                proposalId: data.state.proposal?.id
+              },
+              perspectives: data.state.perspectives || [],
+              consolidation: data.state.consolidation,
+              showrunnerDecision: data.state.showrunnerDecision,
+              proposal: data.state.proposal
+            }));
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load state", e);
+      }
+    };
+    fetchAgents();
+    fetchState();
+  }, [projectId]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -279,7 +323,24 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
 
       {/* Right Pane: Narrative Decision UI */}
       <div className="flex flex-col w-2/3 border border-white/10 rounded-lg p-4 bg-[var(--bg-panel)] shadow-sm h-full overflow-y-auto">
-         <h2 className="text-xl font-bold mb-4 text-[var(--accent-cyan)]">Gobernanza Narrativa (VONCLO)</h2>
+         <div className="flex justify-between items-start mb-4">
+           <h2 className="text-xl font-bold text-[var(--accent-cyan)]">Gobernanza Narrativa (VONCLO)</h2>
+           
+           <div className="flex flex-col items-end">
+             <h3 className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-2">Equipo Asignado</h3>
+             <div className="flex gap-2 max-w-sm overflow-x-auto pb-2">
+               {assignedAgents.length === 0 ? (
+                 <span className="text-xs text-white/40">Sin agentes asignados</span>
+               ) : (
+                 assignedAgents.map((agent) => (
+                   <div key={agent.assignment.id} className="min-w-[200px]">
+                     <AgentCard agent={agent} projectId={projectId} />
+                   </div>
+                 ))
+               )}
+             </div>
+           </div>
+         </div>
          
          <div className="text-sm mb-4 text-[var(--text-muted)]">
             Current Stage: <span className="text-[var(--text-primary)]">{workflowState.progress.stage}</span> ({workflowState.progress.status})

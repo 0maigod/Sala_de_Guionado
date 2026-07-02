@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, MessageSquare, BookOpen, Settings, LayoutDashboard } from 'lucide-react';
 import StoryPlan from './StoryPlan';
 import CopilotChat from './CopilotChat';
@@ -32,13 +33,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors">
             <MessageSquare size={24} />
           </button>
-        </nav>
-        
-        <div className="mt-auto flex flex-col gap-4">
-          <button className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
+          <Link href="/settings/openclaw" className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors mt-6" title="Configuración de OpenClaw">
             <Settings size={24} />
-          </button>
-        </div>
+          </Link>
+        </nav>
       </div>
 
       {/* 2. El Canon (Story Plan) - Colapsable */}

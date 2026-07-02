@@ -5,6 +5,7 @@ import { users } from './auth';
 import { changeRequests, impactReports, changeProposals, proposalEvaluations } from './impact';
 
 export const chatMessageRoleEnum = pgEnum('chat_message_role', ['user', 'assistant', 'system']);
+export const chatThreadTypeEnum = pgEnum('chat_thread_type', ['orchestration', 'direct']);
 export const chatTurnIntentEnum = pgEnum('chat_turn_intent', [
   'conversation', 
   'explain-canon', 
@@ -26,6 +27,9 @@ export const chatThreads = pgTable('chat_threads', {
   id: uuid('id').primaryKey().defaultRandom(),
   projectId: uuid('project_id').notNull().references(() => projects.id),
   userId: uuid('user_id').notNull().references(() => users.id),
+  threadType: chatThreadTypeEnum('thread_type').notNull().default('orchestration'),
+  assignmentId: uuid('assignment_id'), // para threadType = direct
+  openclawSessionKey: text('openclaw_session_key'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -37,6 +41,7 @@ export const chatMessages = pgTable('chat_messages', {
   clientMessageId: text('client_message_id').notNull(),
   role: chatMessageRoleEnum('role').notNull(),
   content: text('content').notNull(),
+  openclawSessionKey: text('openclaw_session_key'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   unique().on(t.threadId, t.clientMessageId)

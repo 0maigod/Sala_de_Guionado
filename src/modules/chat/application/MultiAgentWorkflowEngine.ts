@@ -1,5 +1,6 @@
 import { ChatTurnIntent } from '../domain/types';
 import { ChatStreamEvent } from '../contracts/events';
+import { randomUUID } from 'crypto';
 import { createAgentExecutor } from '../../ai/infrastructure/createAgentExecutor';
 import { ApplicationMultiAgentCoordinator } from '../../ai/application/ApplicationMultiAgentCoordinator';
 import { SubmitChangeRequestUseCase } from '../../impact/application/SubmitChangeRequestUseCase';
@@ -11,7 +12,7 @@ import { db } from '@/db';
 import { changeRequests, impactReports, impactItems } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
-import { MechanicalPerspectiveConsolidator } from '../../ai/application/MechanicalPerspectiveConsolidator';
+import { RunIsolatedSpecialistsUseCase } from '../../ai/application/RunIsolatedSpecialistsUseCase';
 import { RunShowrunnerUseCase } from '../../ai/application/RunShowrunnerUseCase';
 import { CompileProposalOperationsUseCase } from '../../impact/application/CompileProposalOperationsUseCase';
 import { BuildNarrativeContextUseCase } from '../../impact/application/BuildNarrativeContextUseCase';
@@ -146,7 +147,7 @@ export class MultiAgentWorkflowEngine {
       try {
         if (signal?.aborted) throw new Error('Aborted');
         
-        const workflowRunId = `wr-${Date.now()}`;
+        const workflowRunId = randomUUID();
         yield { type: 'workflow.progress', workflowRunId, stage: 'request_received', status: 'completed', occurredAt: new Date().toISOString() };
 
         const submitCR = new SubmitChangeRequestUseCase();
@@ -155,45 +156,44 @@ export class MultiAgentWorkflowEngine {
 
         yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'impact_resolving', status: 'running', occurredAt: new Date().toISOString() };
         if (signal?.aborted) throw new Error('Aborted');
-        const resolveImpact = new ResolveDirectImpactUseCase();
-        const report = await resolveImpact.execute({ changeRequestId: crId });
-
-        const buildContext = new BuildNarrativeContextUseCase();
-        const narrativeContext = await buildContext.execute({ changeRequestId: crId });
-        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'impact_resolving', status: 'completed', occurredAt: new Date().toISOString() };
-
-        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'specialists_started', status: 'running', occurredAt: new Date().toISOString() };
-        if (signal?.aborted) throw new Error('Aborted');
-        const genImpact = new GenerateImpactReportUseCase();
-        const { report: finalReport, rawPerspectives } = await genImpact.execute({ reportId: report.id });
         
-        // MVP: Emitting specialist_completed right after they all finish for simplicity, 
-        // since we run them in Promise.all internally. The mock latency will just apply to the whole block if not careful,
-        // but we'll adapt MockAgentExecutor to handle individual tasks properly if needed.
-        yield { type: 'artifact.created', artifactType: 'impact_report', artifactId: finalReport.id };
-        for (const p of rawPerspectives) {
-           yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, agentId: p.agentProfile, stage: 'specialist_completed', status: 'completed', occurredAt: new Date().toISOString(), payload: p };
-        }
-        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'specialists_completed', status: 'completed', occurredAt: new Date().toISOString() };
-
-        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'perspectives_consolidating', status: 'running', occurredAt: new Date().toISOString() };
-        if (signal?.aborted) throw new Error('Aborted');
-        const consolidator = new MechanicalPerspectiveConsolidator();
-        const items = await db.select().from(impactItems).where(eq(impactItems.reportId, finalReport.id));
-        const consolidated = consolidator.execute({
-          impactReport: { id: finalReport.id, items },
-          perspectives: rawPerspectives
+        // Use RunIsolatedSpecialistsUseCase instead of the old impact/consolidation use cases
+        const perspectiveSessionId = randomUUID();
+        
+        // This will block while running Ollama sequentially (MVP)
+        const runSpecialists = new RunIsolatedSpecialistsUseCase();
+        const { sessionStatus, bundle } = await runSpecialists.execute({
+          perspectiveSessionId,
+          projectId: context.projectId,
+          baseRevisionId: context.baseRevisionId,
+          requestText: content,
+          workflowRunId: workflowRunId,
+          userId
         });
-        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'perspectives_consolidated', status: 'completed', occurredAt: new Date().toISOString(), payload: consolidated };
+
+        // We need to fetch the generated perspectives to yield them to the frontend
+        const savedPerspectives = await db.query.specialistPerspectives.findMany({
+          where: (p, { eq }) => eq(p.perspectiveSessionId, perspectiveSessionId)
+        });
+
+        for (const p of savedPerspectives) {
+           yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'specialist_completed', status: 'completed', occurredAt: new Date().toISOString(), payload: p };
+        }
+        
+        yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'perspectives_consolidated', status: 'completed', occurredAt: new Date().toISOString(), payload: bundle };
+
+        if (sessionStatus === 'failed') {
+          throw new Error('Required specialists failed to analyze the request.');
+        }
 
         yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, stage: 'showrunner_started', status: 'running', occurredAt: new Date().toISOString() };
         if (signal?.aborted) throw new Error('Aborted');
         const runShowrunner = new RunShowrunnerUseCase();
-        const { showrunnerRunId, result: showrunnerResult } = await runShowrunner.execute({
-          changeRequestId: crId,
-          reportId: finalReport.id,
-          narrativeContext,
-          consolidated
+        const { showrunnerRunId, validatedResult: showrunnerResult } = await runShowrunner.execute({
+          projectId: context.projectId,
+          perspectiveSessionId,
+          workflowRunId: workflowRunId,
+          userId
         });
         yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, showrunnerRunId, stage: 'showrunner_completed', status: 'completed', occurredAt: new Date().toISOString(), payload: showrunnerResult };
 
@@ -201,8 +201,8 @@ export class MultiAgentWorkflowEngine {
         if (signal?.aborted) throw new Error('Aborted');
         const compileOps = new CompileProposalOperationsUseCase();
         const proposal = await compileOps.execute({
+          projectId: context.projectId,
           changeRequestId: crId,
-          reportId: finalReport.id,
           showrunnerRunId,
           showrunnerResult
         });

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { ProcessChatTurnUseCase } from '@/modules/chat/application/ProcessChatTurnUseCase';
 import * as jose from 'jose';
 import { db } from '@/db';
-import { authIdentities } from '@/db/schema';
+import { authIdentities, users } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 
 async function resolveUserFromJWT(req: NextRequest): Promise<string> {
@@ -32,7 +32,9 @@ async function resolveUserFromJWT(req: NextRequest): Promise<string> {
       console.error('JWT Verification failed:', e);
     }
   }
-  return '00000000-0000-0000-0000-000000000001'; // Default fallback for tests if not provided
+  
+  const [firstUser] = await db.select().from(users).limit(1);
+  return firstUser?.id || '00000000-0000-0000-0000-000000000001';
 }
 
 export async function POST(

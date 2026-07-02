@@ -1,8 +1,8 @@
 import { db } from '@/db';
 import { agentRuns } from '@/db/schema';
-import { createAgentExecutor } from '../infrastructure/createAgentExecutor';
-import { AgentTaskRequest, AgentTaskResult } from '../domain/AgentExecutor';
-import { modelProfileRegistry } from '../domain/ModelProfileRegistry';
+import { projectAgentAssignments, externalAgentConnections } from '@/db/schema/agents';
+import { eq, and } from 'drizzle-orm';
+import { OpenClawAgentExecutor } from '../infrastructure/OpenClawAgentExecutor';
 import crypto from 'crypto';
 
 export interface CoordinatorTaskRequest {
@@ -14,8 +14,8 @@ export interface CoordinatorTaskRequest {
 }
 
 interface AgentDefinition {
-  profile: string;
-  modelProfile: string;
+  profile: string; // Will store displayName
+  externalAgentId: string;
   systemPrompt: string;
   userPrompt: string;
   jsonSchema: any;
@@ -23,115 +23,102 @@ interface AgentDefinition {
 }
 
 export class ApplicationMultiAgentCoordinator {
-  private executor = createAgentExecutor();
+  private executor = new OpenClawAgentExecutor();
   private maxConcurrency = parseInt(process.env.AI_MAX_CONCURRENCY || '2', 10);
 
   private generateContextHash(context: string): string {
     return crypto.createHash('sha256').update(context).digest('hex');
   }
 
-  /**
-   * Ejecuta una tarea individual respetando la lógica de Fallback y Reparación de JSON.
-   */
   private async executeAgentWithFallback(
     agentDef: AgentDefinition,
     commonProps: any,
     contextHash: string
-  ): Promise<AgentTaskResult & { agentRunId: string }> {
-    const profileConfig = modelProfileRegistry.getProfile(agentDef.modelProfile);
-    
+  ): Promise<any & { agentRunId: string }> {
     let attempt = 1;
     let fallbackUsed = false;
     let fallbackReason: string | null = null;
-    let currentModel = profileConfig.primaryModel;
-    let fallbackIndex = 0;
+    let currentModel = 'openclaw-model';
 
-    while (true) {
-      const request: AgentTaskRequest = {
-        projectId: commonProps.projectId,
-        changeRequestId: commonProps.changeRequestId,
-        taskType: commonProps.taskType,
-        profile: agentDef.profile,
-        modelProfile: agentDef.modelProfile,
-        effectiveModel: currentModel,
-        baseRevisionId: commonProps.baseRevisionId,
-        systemPrompt: agentDef.systemPrompt,
-        userPrompt: agentDef.userPrompt,
-        schemaVersion: '1.0',
-        jsonSchema: agentDef.jsonSchema,
-        timeoutMs: profileConfig.timeoutMs,
-      };
-
+    while (attempt <= 2) {
       try {
-        const result = await this.executor.executeTask(request);
+        const result = await this.executor.execute({
+          agentId: agentDef.externalAgentId,
+          input: `System Instructions: ${agentDef.systemPrompt}\n\nUser Input: ${agentDef.userPrompt}`,
+          timeoutMs: 60000
+        });
 
-        // Si falló validación JSON, intentamos reparar una vez con el mismo modelo
-        if (result.validationStatus === 'error' && attempt === 1) {
+        let normalizedResponse = null;
+        let validationStatus: 'success' | 'error' = 'error';
+        let errorCode;
+        
+        try {
+          normalizedResponse = JSON.parse(result.rawResponse);
+          validationStatus = 'success';
+        } catch (e) {
+          validationStatus = 'error';
+          errorCode = 'JSON_PARSE_ERROR';
+        }
+
+        if (validationStatus === 'error' && attempt === 1) {
           attempt++;
           continue; 
         }
 
-        // Si volvió a fallar validación, vamos a fallback
-        if (result.validationStatus === 'error' && attempt > 1) {
+        if (validationStatus === 'error' && attempt > 1) {
           throw new Error('Invalid JSON structure after repair attempt');
         }
 
-        // Success! Guardar AgentRun
         const [run] = await db.insert(agentRuns).values({
-          projectId: request.projectId,
-          changeRequestId: request.changeRequestId,
-          taskType: request.taskType,
-          profile: request.profile,
+          projectId: commonProps.projectId,
+          changeRequestId: commonProps.changeRequestId,
+          taskType: commonProps.taskType,
+          profile: agentDef.profile,
           orchestrator: 'ApplicationCoordinator',
           provider: result.provider,
-          model: currentModel,
-          baseRevisionId: request.baseRevisionId,
+          model: result.model || currentModel,
+          baseRevisionId: commonProps.baseRevisionId,
           contextHash,
-          modelProfile: request.modelProfile,
+          modelProfile: 'openclaw-specialist',
           promptVersion: '1.0',
           schemaVersion: '1.0',
           fallbackUsed,
           fallbackReason,
           attemptNumber: attempt,
-          requestPayload: { systemPrompt: request.systemPrompt, userPrompt: request.userPrompt },
+          requestPayload: { systemPrompt: agentDef.systemPrompt, userPrompt: agentDef.userPrompt },
           rawResponse: result.rawResponse,
-          normalizedResponse: result.normalizedResponse,
-          validationStatus: result.validationStatus,
+          normalizedResponse,
+          validationStatus,
           durationMs: result.durationMs,
         }).returning();
 
-        return { ...result, agentRunId: run.id };
+        return { rawResponse: result.rawResponse, normalizedResponse, validationStatus, agentRunId: run.id };
 
       } catch (error: any) {
-        // Fallback strategy
-        if (fallbackIndex < profileConfig.fallbacks.length) {
+        if (attempt === 1) {
           fallbackUsed = true;
           fallbackReason = (error.message || 'Unknown error').substring(0, 250);
-          currentModel = profileConfig.fallbacks[fallbackIndex];
-          fallbackIndex++;
           attempt++;
-          console.warn(`[Agent ${agentDef.profile}] Failed with ${fallbackReason}. Trying fallback ${currentModel}`);
         } else {
-          // No more fallbacks
           const errorMsg = (error.message || 'Unknown error').substring(0, 250);
           
           const [run] = await db.insert(agentRuns).values({
-            projectId: request.projectId,
-            changeRequestId: request.changeRequestId,
-            taskType: request.taskType,
-            profile: request.profile,
+            projectId: commonProps.projectId,
+            changeRequestId: commonProps.changeRequestId,
+            taskType: commonProps.taskType,
+            profile: agentDef.profile,
             orchestrator: 'ApplicationCoordinator',
             provider: 'unknown',
             model: currentModel,
-            baseRevisionId: request.baseRevisionId,
+            baseRevisionId: commonProps.baseRevisionId,
             contextHash,
-            modelProfile: request.modelProfile,
+            modelProfile: 'openclaw-specialist',
             promptVersion: '1.0',
             schemaVersion: '1.0',
             fallbackUsed,
             fallbackReason,
             attemptNumber: attempt,
-            requestPayload: { systemPrompt: request.systemPrompt, userPrompt: request.userPrompt },
+            requestPayload: { systemPrompt: agentDef.systemPrompt, userPrompt: agentDef.userPrompt },
             rawResponse: '',
             normalizedResponse: null,
             validationStatus: 'error',
@@ -149,8 +136,6 @@ export class ApplicationMultiAgentCoordinator {
               validationStatus: 'error',
               errorCode: errorMsg,
               durationMs: 0,
-              model: currentModel,
-              provider: 'unknown',
               agentRunId: run.id
             };
           }
@@ -206,32 +191,36 @@ export class ApplicationMultiAgentCoordinator {
       required: ['focusArea', 'findings', 'risks', 'suggestions']
     };
 
-    const agents: AgentDefinition[] = [
-      {
-        profile: 'ContinuityAnalyst',
-        modelProfile: 'primary_analysis',
-        systemPrompt: 'Eres un analista de continuidad estricto. Identifica problemas de cronología, reglas del mundo y objetos.',
-        userPrompt: `Canon:\n${params.narrativeContext}\n\nCambio:\n${params.intentText}`,
-        jsonSchema: specialistSchema,
-        required: true,
-      },
-      {
-        profile: 'NarrativeStructureAnalyst',
-        modelProfile: 'primary_analysis',
-        systemPrompt: 'Eres un analista narrativo experto. Identifica impactos en la estructura, actos y personajes.',
-        userPrompt: `Canon:\n${params.narrativeContext}\n\nCambio:\n${params.intentText}`,
-        jsonSchema: specialistSchema,
-        required: true,
-      },
-      {
-        profile: 'ToneAnalyst',
-        modelProfile: 'primary_analysis',
-        systemPrompt: 'Eres experto en tono y atmósfera. Identifica si el cambio respeta el estilo del canon.',
-        userPrompt: `Canon:\n${params.narrativeContext}\n\nCambio:\n${params.intentText}`,
-        jsonSchema: specialistSchema,
-        required: false,
-      }
-    ];
+    // Load dynamic specialists from DB instead of hardcoded list
+    const assignments = await db
+      .select({
+        assignment: projectAgentAssignments,
+        conn: externalAgentConnections
+      })
+      .from(projectAgentAssignments)
+      .innerJoin(externalAgentConnections, eq(projectAgentAssignments.externalAgentConnectionId, externalAgentConnections.id))
+      .where(
+        and(
+          eq(projectAgentAssignments.projectId, params.projectId),
+          eq(projectAgentAssignments.executionRole, 'specialist'),
+          eq(projectAgentAssignments.enabled, true)
+        )
+      )
+      .orderBy(projectAgentAssignments.displayOrder);
+
+    const agents: AgentDefinition[] = assignments.map(record => ({
+      profile: record.conn.displayNameSnapshot,
+      externalAgentId: record.conn.externalAgentId,
+      systemPrompt: 'Eres un especialista en narrativa. Responde con el JSON requerido y analiza el canon respecto al cambio.',
+      userPrompt: `Canon:\n${params.narrativeContext}\n\nCambio:\n${params.intentText}`,
+      jsonSchema: specialistSchema,
+      required: record.assignment.required,
+    }));
+
+    if (agents.length === 0) {
+      console.warn("No specialists configured for this project. Returning empty perspectives.");
+      return { consolidatedItems: [], rawPerspectives: [], contextHash };
+    }
 
     const tasks = agents.map(agent => () => this.executeAgentWithFallback(agent, commonProps, contextHash));
     

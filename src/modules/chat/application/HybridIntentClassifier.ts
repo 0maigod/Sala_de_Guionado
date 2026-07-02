@@ -26,7 +26,7 @@ export class HybridIntentClassifier {
       return { intent: 'analyze-impact', intentSource: 'deterministic', confidence: 90 };
     }
 
-    if (lowerContent.startsWith('/cambiar') || lowerContent.includes('propongo que') || lowerContent.includes('cambia')) {
+    if (lowerContent.startsWith('/cambiar') || lowerContent.includes('propongo que') || lowerContent.includes('cambia') || lowerContent.includes('reescribir') || lowerContent.includes('quiero que')) {
       return { intent: 'request-change', intentSource: 'deterministic', confidence: 90 };
     }
 
@@ -36,6 +36,11 @@ export class HybridIntentClassifier {
 
     if (lowerContent.includes('podríamos cambiar') || lowerContent.includes('qué pasaría si')) {
       return { intent: 'analyze-impact', intentSource: 'llm', confidence: 60 };
+    }
+
+    if (lowerContent.length > 15) {
+      // Fallback for demo purposes: assume long texts are change requests if they didn't match anything else
+      return { intent: 'request-change', intentSource: 'llm', confidence: 50 };
     }
 
     return { intent: 'unknown', intentSource: 'llm', confidence: 40 };

@@ -15,3 +15,18 @@ export const AiProposalResponseSchema = z.object({
 
 export type AiProposalResponse = z.infer<typeof AiProposalResponseSchema>;
 export type ChangeProposalOperation = z.infer<typeof ChangeProposalOperationSchema>;
+
+export const SpecialistPerspectivePayloadSchema = z.object({
+  summary: z.string(),
+  findings: z.array(z.string()),
+  risks: z.array(z.string()),
+  alternatives: z.array(z.string()),
+  evidence: z.array(z.object({
+    reference: z.string(),
+    claim: z.string(),
+    excerpt: z.string().optional()
+  })),
+  unresolvedQuestions: z.array(z.string()),
+});
+
+export type SpecialistPerspectivePayload = z.infer<typeof SpecialistPerspectivePayloadSchema>;

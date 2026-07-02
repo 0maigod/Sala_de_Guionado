@@ -64,6 +64,8 @@ export class CompileProposalOperationsUseCase {
           }
         }
 
+        const isRewriteScene = change.action === 'rewrite scene';
+
         await tx.insert(proposalOperations).values({
           batchId: batch.id,
           operationType: change.action,
@@ -76,7 +78,7 @@ export class CompileProposalOperationsUseCase {
             proposedContent: change.proposedContent,
             originalReference: change.targetReference
           },
-          status: 'pending'
+          status: isRewriteScene ? 'pending' : 'not_applicable'
         });
       }
 

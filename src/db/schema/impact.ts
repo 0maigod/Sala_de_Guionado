@@ -33,6 +33,14 @@ export const agentRuns = pgTable('agent_runs', {
   modelProfile: varchar('model_profile', { length: 50 }),
   promptVersion: varchar('prompt_version', { length: 50 }).notNull(),
   schemaVersion: varchar('schema_version', { length: 50 }).notNull(),
+  
+  // Brief Tracking
+  executionBriefId: uuid('execution_brief_id').notNull(),
+  executionBriefVersion: integer('execution_brief_version').notNull(),
+  executionBriefHash: varchar('execution_brief_hash', { length: 64 }).notNull(),
+  executionBriefSnapshotJson: jsonb('execution_brief_snapshot_json').notNull(),
+  inputSnapshotHash: varchar('input_snapshot_hash', { length: 64 }).notNull(),
+
   fallbackUsed: boolean('fallback_used').notNull().default(false),
   fallbackReason: varchar('fallback_reason', { length: 255 }),
   attemptNumber: integer('attempt_number').notNull().default(1),
@@ -76,7 +84,7 @@ export const showrunnerRuns = pgTable('showrunner_runs', {
   projectId: uuid('project_id').notNull().references(() => projects.id),
   changeRequestId: uuid('change_request_id').notNull().references(() => changeRequests.id),
   baseRevisionId: uuid('base_revision_id').notNull(),
-  perspectiveSessionId: uuid('perspective_session_id').references(() => impactReports.id),
+  perspectiveSessionId: uuid('perspective_session_id'),
   modelProfileId: varchar('model_profile_id', { length: 50 }).notNull(),
   status: varchar('status', { length: 50 }).notNull().default('running'),
   decisionsJson: jsonb('decisions_json'),

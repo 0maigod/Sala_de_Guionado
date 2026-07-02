@@ -9,15 +9,24 @@ export interface WorkflowProgressViewModel {
 }
 
 export interface SpecialistPerspectiveViewModel {
-  agentProfile: string;
-  focusArea: string;
+  id?: string;
+  agentId?: string;
+  discipline: string;
+  summary: string;
   findings: string[];
   risks: string[];
-  suggestions: string[];
+  alternatives: string[];
+  evidence: { reference: string; claim: string; excerpt?: string }[];
+  unresolvedQuestions: string[];
 }
 
 export interface PerspectiveConsolidationViewModel {
-  items: any[]; // TODO: Define specific consolidation item type
+  perspectiveSessionId: string;
+  thematicGroups: { reference: string; perspectives: string[] }[];
+  agreements: { sourcePerspectiveId: string; targetPerspectiveId: string; type: string; description: string }[];
+  tensions: { sourcePerspectiveId: string; targetPerspectiveId: string; type: string; description: string }[];
+  independentObservations: { perspectiveId: string; agentId: string; discipline: string; summary: string }[];
+  missingAgents: { assignmentId: string; externalAgentId: string; required: boolean }[];
 }
 
 export interface ShowrunnerDecisionViewModel {
