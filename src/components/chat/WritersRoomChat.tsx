@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { WritersRoomWorkflowViewModel } from './WritersRoomWorkflowViewModel';
 import { WorkflowProgressEvent } from '@/modules/chat/contracts/events';
-
+import { User, Crown, Send } from 'lucide-react';
 import { WorkflowProgress } from './WorkflowProgress';
 import { SpecialistPerspectiveCard } from './SpecialistPerspectiveCard';
 import { PerspectiveTensionMap } from './PerspectiveTensionMap';
@@ -18,12 +18,15 @@ import { AgentCard } from './AgentCard';
 export interface WritersRoomChatProps {
   projectId: string;
   initialThreadId?: string;
+  targetName?: string;
+  hideGovernance?: boolean;
+  defaultIntent?: 'conversation' | 'request-change' | 'analyze-impact';
 }
 
 
 
-export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatProps) {
-  const [messages, setMessages] = useState<{ id: string; role: 'user' | 'assistant'; content: string; }[]>([]);
+export function WritersRoomChat({ projectId, initialThreadId, targetName = "Story Plan", hideGovernance = false, defaultIntent }: WritersRoomChatProps) {
+  const [messages, setMessages] = useState<{ id: string; role: 'user' | 'assistant'; content: string; agentName?: string }[]>([]);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -34,14 +37,16 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
     perspectives: [],
   });
 
-  const [assignedAgents, setAssignedAgents] = useState<any[]>([]);
+  const [systemAgents, setSystemAgents] = useState<any[]>([]);
+  const [selectedAgentIds, setSelectedAgentIds] = useState<string[]>([]);
   
   useEffect(() => {
     const fetchAgents = async () => {
       try {
-        const res = await fetch(`/api/projects/${projectId}/agents`);
+        const res = await fetch(`/api/settings/openclaw/agents`);
         if (res.ok) {
-          setAssignedAgents(await res.json());
+          const allAgents = await res.json();
+          setSystemAgents(allAgents.filter((a: any) => a.status === 'available'));
         }
       } catch (e) {
         console.error("Failed to load assigned agents", e);
@@ -104,12 +109,15 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
           content: input,
           clientMessageId,
           threadId: initialThreadId,
-          idempotencyKey: `idk-${clientMessageId}`
+          agentIds: selectedAgentIds.length > 0 ? selectedAgentIds : undefined,
+          idempotencyKey: `idk-${clientMessageId}`,
+          explicitIntent: defaultIntent
         }),
         signal: abortControllerRef.current.signal,
       });
 
       if (!response.body) throw new Error('No readable stream');
+
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -129,7 +137,13 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
             try {
               const event = JSON.parse(line);
               
-              if (event.type === 'text.delta') {
+              if (event.type === 'agent.started') {
+                setMessages(prev => prev.map(msg => 
+                  msg.id === assistantMessage.id 
+                    ? { ...msg, agentName: (event as any).profile }
+                    : msg
+                ));
+              } else if (event.type === 'text.delta') {
                 setMessages(prev => prev.map(msg => 
                   msg.id === assistantMessage.id 
                     ? { ...msg, content: msg.content + event.text }
@@ -285,61 +299,121 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
   return (
     <div className="flex h-full w-full gap-4 text-[var(--text-primary)]">
       {/* Left Pane: Chat UI */}
-      <div className="flex flex-col w-1/3 border border-white/10 rounded-lg p-4 bg-[var(--bg-panel)] shadow-sm h-full">
+      <div className={`flex flex-col ${hideGovernance ? 'w-full' : 'w-1/3'} border border-white/10 rounded-lg p-4 bg-[var(--bg-panel)] shadow-sm h-full`}>
         <div className="flex-1 overflow-y-auto space-y-4 mb-4">
+          {messages.length === 0 && targetName === 'Story Plan' && (
+            <div className="p-4 rounded-xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 mr-8 text-[var(--text-primary)] shadow-sm">
+              <p className="font-semibold mb-2 flex items-center gap-2 text-[var(--accent-cyan)]"><Crown size={16} /> VONCLO</p>
+              <p className="text-sm">¡Hola! He recibido tu semilla y estoy listo para ayudarte a desarrollarla.</p>
+              <p className="text-sm mt-2 text-[var(--text-secondary)]">Cuéntame más sobre tu idea o pide a los especialistas que la analicen.</p>
+            </div>
+          )}
           {messages.map((m, i) => (
-            <div key={i} className={`p-3 rounded-md border border-white/5 ${m.role === 'user' ? 'bg-blue-900/20 ml-8' : 'bg-white/5 mr-8'}`}>
-              <p className="whitespace-pre-wrap">{m.content}</p>
+            <div key={i} className={`p-3 rounded-xl border border-white/5 ${m.role === 'user' ? 'bg-[#3b82f6]/20 ml-8 text-[var(--text-primary)]' : 'bg-white/5 mr-8 text-[var(--text-primary)]'}`}>
+              {m.role === 'assistant' && <p className="font-semibold mb-2 flex items-center gap-2 text-[var(--text-secondary)] text-xs uppercase tracking-wider"><Crown size={12} /> {m.agentName || 'VONCLO'}</p>}
+              <p className="whitespace-pre-wrap text-sm">{m.content}</p>
             </div>
           ))}
         </div>
         
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pt-4 border-t border-[var(--glass-border)] mt-2">
+          
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="text-xs px-2 py-1 rounded-md bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center gap-2 cursor-default font-medium border border-[var(--accent-purple)]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-purple)]"></span>
+              Target: {targetName}
+            </span>
+            
+            <div className="h-4 w-px bg-white/10 mx-1"></div>
+            
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 mr-1">AGENTS:</span>
+            
+            {systemAgents.length === 0 && <span className="text-xs text-white/40">Sin agentes activos</span>}
+
+            {systemAgents.map(agent => {
+              const agentId = agent.externalAgentId;
+              const isSelected = selectedAgentIds.includes(agentId);
+              const isShowrunner = agent.displayNameSnapshot?.toLowerCase() === 'vonclo';
+              
+              if (isShowrunner) {
+                return (
+                  <button
+                    key={agentId}
+                    onClick={() => {
+                      setSelectedAgentIds(prev => 
+                        prev.includes(agentId) ? [] : [agentId]
+                      );
+                    }}
+                    className={`text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-all font-medium border ${
+                      isSelected 
+                        ? 'border-[var(--accent-cyan)] bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] shadow-[0_0_12px_rgba(45,212,191,0.3)]' 
+                        : 'border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/5 text-[var(--accent-cyan)]/70 hover:bg-[var(--accent-cyan)]/10 hover:text-[var(--accent-cyan)] hover:border-[var(--accent-cyan)]/50'
+                    }`}
+                  >
+                    <Crown size={14} className={isSelected ? 'text-yellow-400' : 'text-yellow-400/50'} />
+                    {agent.displayNameSnapshot}
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={agentId}
+                  onClick={() => {
+                    setSelectedAgentIds(prev => 
+                      prev.includes(agentId) ? [] : [agentId]
+                    );
+                  }}
+                  className={`text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-all ${
+                    isSelected 
+                      ? 'bg-white/10 text-white font-medium border border-white/20' 
+                      : 'bg-white/5 text-[var(--text-muted)] border border-transparent hover:bg-white/10'
+                  }`}
+                >
+                  <User size={14} className={isSelected ? 'text-white' : 'opacity-50'} />
+                  {agent.displayNameSnapshot}
+                </button>
+              );
+            })}
+          </div>
+
           {isProcessing && (
             <div className="flex justify-end">
               <button onClick={cancelRequest} className="text-xs text-red-400 hover:text-red-300">Cancel processing</button>
             </div>
           )}
-          <div className="flex gap-2">
-            <input 
-              type="text" 
-              className="flex-1 border border-white/10 bg-[var(--bg-primary)] rounded px-3 py-2 focus:outline-none focus:border-[var(--accent-cyan)]"
+          
+          <div className="relative">
+            <textarea 
+              className="w-full bg-[#1A1B23] border border-white/5 rounded-xl p-4 pr-14 text-sm focus:outline-none focus:border-white/20 resize-none text-[var(--text-primary)]"
+              rows={2}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
               disabled={isProcessing}
-              placeholder="Type your message..."
+              placeholder="Type @ to specify an agent, or just ask for a change..."
             />
             <button 
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 disabled:opacity-50 transition-colors"
+              className="absolute bottom-3 right-3 p-2 bg-[#A855F7] rounded-lg hover:bg-[#9333EA] text-white transition-colors disabled:opacity-50"
               onClick={handleSend}
-              disabled={isProcessing}
+              disabled={isProcessing || !input.trim()}
             >
-              Send
+              <Send size={16} />
             </button>
           </div>
         </div>
       </div>
 
       {/* Right Pane: Narrative Decision UI */}
+      {!hideGovernance && (
       <div className="flex flex-col w-2/3 border border-white/10 rounded-lg p-4 bg-[var(--bg-panel)] shadow-sm h-full overflow-y-auto">
          <div className="flex justify-between items-start mb-4">
            <h2 className="text-xl font-bold text-[var(--accent-cyan)]">Gobernanza Narrativa (VONCLO)</h2>
-           
-           <div className="flex flex-col items-end">
-             <h3 className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-2">Equipo Asignado</h3>
-             <div className="flex gap-2 max-w-sm overflow-x-auto pb-2">
-               {assignedAgents.length === 0 ? (
-                 <span className="text-xs text-white/40">Sin agentes asignados</span>
-               ) : (
-                 assignedAgents.map((agent) => (
-                   <div key={agent.assignment.id} className="min-w-[200px]">
-                     <AgentCard agent={agent} projectId={projectId} />
-                   </div>
-                 ))
-               )}
-             </div>
-           </div>
          </div>
          
          <div className="text-sm mb-4 text-[var(--text-muted)]">
@@ -370,6 +444,7 @@ export function WritersRoomChat({ projectId, initialThreadId }: WritersRoomChatP
             {workflowState.error && <WorkflowFailurePanel error={workflowState.error} technicalDetails={workflowState.technicalDetails} />}
          </div>
       </div>
+      )}
     </div>
   );
 }

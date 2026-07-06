@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { chatThreads, chatMessages, chatTurns, projects, projectMembers, chatArtifacts } from '@/db/schema';
+import { chatThreads, chatMessages, chatTurns, projects, projectMembers, chatArtifacts, revisions } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { ChatStreamEvent } from '../contracts/events';
 import { ChatTurnIntent } from '../domain/types';
@@ -21,6 +21,7 @@ export class ProcessChatTurnUseCase {
     explicitIntent?: ChatTurnIntent;
     idempotencyKey: string;
     signal?: AbortSignal;
+    agentIds?: string[];
   }): AsyncGenerator<ChatStreamEvent, void, unknown> {
     
     // 1. Verify membership
@@ -43,7 +44,27 @@ export class ProcessChatTurnUseCase {
     // 2. Short TX: Persist message & start turn
     await db.transaction(async (tx) => {
       const [project] = await tx.select().from(projects).where(eq(projects.id, params.projectId));
-      baseRevisionId = project?.currentRevisionId || '00000000-0000-0000-0000-000000000000';
+      
+      if (project?.currentRevisionId) {
+        baseRevisionId = project.currentRevisionId;
+      } else {
+        // Fallback: buscar la primera revisión del proyecto
+        const [firstRev] = await tx.select().from(revisions).where(eq(revisions.projectId, params.projectId)).limit(1);
+        if (firstRev) {
+          baseRevisionId = firstRev.id;
+        } else {
+          // Si no hay ninguna, creamos una revisión dummy (MVP)
+          const [newRev] = await tx.insert(revisions).values({
+            projectId: params.projectId,
+            revisionNumber: 1,
+            authorId: params.userId,
+            reason: 'Initial Auto Revision'
+          }).returning();
+          baseRevisionId = newRev.id;
+          
+          await tx.update(projects).set({ currentRevisionId: baseRevisionId }).where(eq(projects.id, params.projectId));
+        }
+      }
 
       if (!threadId) {
         const [thread] = await tx.insert(chatThreads).values({
@@ -99,6 +120,7 @@ export class ProcessChatTurnUseCase {
       baseRevisionId,
       recentMessages: [{ role: 'user', content: params.content }],
     });
+    (context as any).threadId = threadId;
 
     // 5. Short TX: Update turn
     await db.transaction(async (tx) => {
@@ -132,6 +154,7 @@ export class ProcessChatTurnUseCase {
         context,
         params.content,
         params.userId,
+        params.agentIds,
         params.signal
       );
 

@@ -23,15 +23,45 @@ export class MultiAgentWorkflowEngine {
     context: any,
     content: string,
     userId: string,
+    agentIds?: string[],
     signal?: AbortSignal
   ): AsyncGenerator<ChatStreamEvent, void, unknown> {
     
     if (signal?.aborted) throw new Error('Aborted');
 
     if (intent === 'conversation' || intent === 'unknown') {
-      yield { type: 'agent.started', profile: 'ConversationalAgent' };
-      yield { type: 'text.delta', text: 'Entendido. ¿En qué más puedo ayudarte respecto a la historia?' };
-      yield { type: 'agent.completed', profile: 'ConversationalAgent', result: {} };
+      const targetAgentId = agentIds && agentIds.length > 0 ? agentIds[0] : 'vonclo';
+      yield { type: 'agent.started', profile: targetAgentId };
+      
+      let systemPrompt = 'Eres un showrunner y asistente creativo en una sala de guionistas virtual. Responde de manera concisa y colaborativa a las ideas del usuario.';
+      
+      const { OpenClawAgentExecutor } = require('../../ai/infrastructure/OpenClawAgentExecutor');
+      const executor = new OpenClawAgentExecutor();
+      try {
+        if (signal?.aborted) throw new Error('Aborted');
+
+        const res = await executor.execute({
+          agentId: targetAgentId,
+          sessionKey: `agent:${targetAgentId}:chat-${context.threadId || context.projectId}`,
+          input: content,
+          timeoutMs: 120000,
+          signal
+        });
+
+        if (signal?.aborted) throw new Error('Aborted');
+
+        if (res.rawOutput) {
+          yield { type: 'text.delta', text: res.rawOutput };
+        } else {
+          yield { type: 'text.delta', text: 'Entendido. ¿En qué más puedo ayudarte respecto a la historia?' };
+        }
+        
+        yield { type: 'agent.completed', profile: targetAgentId, result: res };
+      } catch (err: any) {
+        yield { type: 'agent.failed', profile: targetAgentId, error: err.message };
+        yield { type: 'text.delta', text: 'Entendido. (Nota: Modo desconectado - ' + err.message + ')' };
+        yield { type: 'agent.completed', profile: targetAgentId, result: {} };
+      }
       return;
     }
 
@@ -134,6 +164,7 @@ export class MultiAgentWorkflowEngine {
           await db.update(changeRequests).set({ status: 'failed' }).where(eq(changeRequests.id, changeRequestId));
         }
         yield { type: 'agent.failed', profile: 'ImpactAnalyzerAgent', error: err.message };
+        yield { type: 'text.delta', text: `El análisis de impacto ha fallado: ${err.message}` };
         throw err;
       }
       return;
@@ -191,6 +222,7 @@ export class MultiAgentWorkflowEngine {
         const runShowrunner = new RunShowrunnerUseCase();
         const { showrunnerRunId, validatedResult: showrunnerResult } = await runShowrunner.execute({
           projectId: context.projectId,
+          changeRequestId: crId,
           perspectiveSessionId,
           workflowRunId: workflowRunId,
           userId
@@ -198,11 +230,14 @@ export class MultiAgentWorkflowEngine {
         yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, showrunnerRunId, stage: 'showrunner_completed', status: 'completed', occurredAt: new Date().toISOString(), payload: showrunnerResult };
 
         yield { type: 'workflow.progress', workflowRunId, changeRequestId: crId, showrunnerRunId, stage: 'proposal_compiling', status: 'running', occurredAt: new Date().toISOString() };
-        if (signal?.aborted) throw new Error('Aborted');
+        const [report] = await db.insert(impactReports).values({
+          changeRequestId: crId,
+        }).returning();
+
         const compileOps = new CompileProposalOperationsUseCase();
         const proposal = await compileOps.execute({
-          projectId: context.projectId,
           changeRequestId: crId,
+          reportId: report.id,
           showrunnerRunId,
           showrunnerResult
         });
@@ -231,8 +266,9 @@ export class MultiAgentWorkflowEngine {
            errorMessage = 'Error de base de datos.';
         }
 
-        yield { type: 'workflow.progress', stage: 'failed', status: 'failed', occurredAt: new Date().toISOString(), payload: { error: errorMessage }, technicalDetails };
+        yield { type: 'workflow.progress', workflowRunId: '', stage: 'failed', status: 'failed', occurredAt: new Date().toISOString(), payload: { error: errorMessage }, technicalDetails };
         yield { type: 'agent.failed', profile: 'ChangeRequestAgent', error: errorMessage };
+        yield { type: 'text.delta', text: `La solicitud de cambio ha fallado: ${errorMessage}` };
         throw err;
       }
       return;
