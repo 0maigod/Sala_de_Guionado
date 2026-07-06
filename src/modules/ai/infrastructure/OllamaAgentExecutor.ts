@@ -16,7 +16,7 @@ export class OllamaAgentExecutor implements AgentExecutor {
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     const payload = {
-      model: request.effectiveModel || 'llama3:8b', // Should be populated by coordinator
+      model: request.effectiveModel || process.env.OLLAMA_DEFAULT_MODEL || 'gemma4:12b', // fallback to an existing local model
       messages: [
         { role: 'system', content: request.systemPrompt },
         { role: 'user', content: request.userPrompt }
@@ -36,22 +36,24 @@ export class OllamaAgentExecutor implements AgentExecutor {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
-        throw new Error(`Ollama API error: ${response.statusText}`);
+        throw new Error(`Ollama API error (${response.status}): ${response.statusText}`);
       }
 
       const data = await response.json();
       const rawText = data.message?.content || '';
 
       // Basic JSON validation since Ollama guarantees schema structure when format is passed
-      let normalizedResponse;
-      let validationStatus: 'success' | 'error' = 'error';
+      let normalizedResponse = null;
+      let validationStatus: 'success' | 'error' = 'success';
       let errorCode: string | undefined;
 
-      try {
-        normalizedResponse = JSON.parse(rawText);
-        validationStatus = 'success';
-      } catch (e) {
-        errorCode = 'JSON_PARSE_ERROR';
+      if (request.jsonSchema) {
+        try {
+          normalizedResponse = JSON.parse(rawText);
+        } catch (e) {
+          validationStatus = 'error';
+          errorCode = 'JSON_PARSE_ERROR';
+        }
       }
 
       return {
@@ -66,12 +68,17 @@ export class OllamaAgentExecutor implements AgentExecutor {
 
     } catch (error: any) {
       clearTimeout(timeoutId);
+      
+      let errorCode = 'NETWORK_ERROR';
+      if (error.name === 'AbortError') errorCode = 'TIMEOUT_ERROR';
+      else if (error.message?.includes('404')) errorCode = 'MODEL_NOT_FOUND';
+
       return {
         rawResponse: '',
         normalizedResponse: null,
         validationStatus: 'error',
         durationMs: Date.now() - startTime,
-        errorCode: error.name === 'AbortError' ? 'TIMEOUT_ERROR' : 'NETWORK_ERROR',
+        errorCode,
         model: request.effectiveModel || 'unknown',
         provider: 'ollama',
       };

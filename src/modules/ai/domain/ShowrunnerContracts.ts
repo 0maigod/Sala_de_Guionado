@@ -67,10 +67,10 @@ export const ShowrunnerResultSchema = z.object({
       targetReference: z.string().optional(),
       action: z.string(),
       intention: z.string(),
-      proposedContent: z.unknown().optional(),
+      proposedContent: z.any().optional(),
       rationale: z.string(),
     })
   ),
-});
+}).strict();
 
 export type ShowrunnerResult = z.infer<typeof ShowrunnerResultSchema>;

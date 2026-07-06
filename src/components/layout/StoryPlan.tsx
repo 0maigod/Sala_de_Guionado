@@ -58,7 +58,24 @@ export default function StoryPlan() {
       
       <div className="flex-1 overflow-y-auto min-w-[320px]">
         {/* Accordions */}
-        <AccordionItem title="Characters" icon={<Users size={16} />} defaultOpen={true}>
+        <AccordionItem title="Inicio del plan" icon={<Book size={16} />} defaultOpen={true}>
+          <div className="space-y-1 mt-1">
+            <div className="p-2 rounded bg-white/5 text-sm cursor-pointer hover:bg-white/10 transition-colors border border-[var(--accent-purple)]">
+              <span className="font-medium text-[var(--accent-purple)] block">1. Semilla</span>
+            </div>
+            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
+              <span className="font-medium block text-[var(--text-secondary)]">2. Exploración</span>
+            </div>
+            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
+              <span className="font-medium block text-[var(--text-secondary)]">3. Direcciones</span>
+            </div>
+            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
+              <span className="font-medium block text-[var(--text-secondary)]">4. Base inicial</span>
+            </div>
+          </div>
+        </AccordionItem>
+
+        <AccordionItem title="Characters" icon={<Users size={16} />}>
           <div className="space-y-2 mt-2">
             <div className="p-2 rounded bg-white/5 text-sm cursor-pointer hover:bg-white/10 transition-colors border border-transparent hover:border-white/10">
               <span className="font-medium text-[var(--accent-cyan)] block">Ramiro</span>

@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { projectAgentAssignments, externalAgentConnections, specialistPerspectives, agentExecutionBriefs } from '@/db/schema/agents';
 import { agentRuns } from '@/db/schema/impact';
 import { createOpenClawExecutor } from '@/modules/ai/infrastructure/createOpenClawExecutor';
+import { ExecuteValidatedAgentOutput } from './ExecuteValidatedAgentOutput';
 import { SpecialistPerspectivePayloadSchema } from '@/modules/ai/domain/Schemas';
 import { eq } from 'drizzle-orm';
 import { randomUUID, createHash } from 'crypto';
@@ -76,34 +77,39 @@ EXPECTED JSON SCHEMA:
 }`;
 
     const executor = createOpenClawExecutor();
-    const result = await executor.execute({
-      agentId: record.connection.externalAgentId,
-      sessionKey,
-      input: command.input,
-      systemPrompt,
-      timeoutMs: 120000
-    });
+    const validatedOutputRunner = new ExecuteValidatedAgentOutput();
 
-    // 3. Validate Output
     let payload;
     let validationStatus = 'success';
     let errorMessage = '';
+    let result = { rawOutput: '', model: 'unknown', provider: 'unknown', durationMs: 0 };
     
     try {
-      let cleanJson = result.rawOutput.trim();
-      if (cleanJson.startsWith('```json')) {
-        cleanJson = cleanJson.substring(7);
-        if (cleanJson.endsWith('```')) cleanJson = cleanJson.substring(0, cleanJson.length - 3);
-      } else if (cleanJson.startsWith('```')) {
-        cleanJson = cleanJson.substring(3);
-        if (cleanJson.endsWith('```')) cleanJson = cleanJson.substring(0, cleanJson.length - 3);
-      }
-      cleanJson = cleanJson.trim();
-      const parsed = JSON.parse(cleanJson);
-      payload = SpecialistPerspectivePayloadSchema.parse(parsed);
+      payload = await validatedOutputRunner.execute({
+        executor,
+        request: {
+          agentId: record.connection.externalAgentId,
+          sessionKey,
+          input: command.input,
+          systemPrompt,
+          timeoutMs: 120000,
+          expectJson: true,
+        },
+        schema: SpecialistPerspectivePayloadSchema,
+        contractName: 'SpecialistPerspectivePayload',
+        contractVersion: '1.0',
+        agentRunId,
+        projectId: command.projectId,
+        userId: command.userId,
+        perspectiveSessionId: command.perspectiveSessionId,
+        publisher: this.publisher,
+      });
+      // Fallback variables to populate the agentRun record
+      result.rawOutput = JSON.stringify(payload); // We don't have the original rawOutput easily here unless we query the attempts DB, but this works for success
     } catch (e: any) {
       validationStatus = 'failed';
       errorMessage = e.message;
+      result.rawOutput = errorMessage;
     }
     
     // 4. Save to DB

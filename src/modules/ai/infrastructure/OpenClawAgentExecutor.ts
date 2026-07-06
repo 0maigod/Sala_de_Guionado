@@ -10,6 +10,7 @@ export interface OpenClawAgentExecutionRequest {
   systemPrompt?: string;
   timeoutMs?: number;
   signal?: AbortSignal;
+  expectJson?: boolean;
 }
 
 export interface OpenClawAgentExecutionResult {
@@ -48,9 +49,11 @@ export class OpenClawAgentExecutor {
         'agent',
         '--agent', request.agentId,
         '--session-key', request.sessionKey,
-        '--message', message,
-        '--json'
+        '--message', message
       ];
+      if (request.expectJson) {
+        args.push('--json');
+      }
 
       // 4. Ejecutar con OPENCLAW_REQUIRE_GATEWAY=true
       const env = {
@@ -65,8 +68,20 @@ export class OpenClawAgentExecutor {
         maxBuffer: 10 * 1024 * 1024 // 10MB buffer just in case
       });
 
-      // 5. Parsear el envelope de OpenClaw
+      // 5. Parsear el envelope de OpenClaw o devolver texto plano
       const outputStr = stdout.trim();
+      
+      if (!request.expectJson) {
+        return {
+          rawOutput: outputStr,
+          durationMs: Date.now() - startTime,
+          model: 'unknown',
+          provider: 'openclaw',
+          agentId: request.agentId,
+          workspace: '',
+        };
+      }
+
       let envelope: any;
       try {
         envelope = JSON.parse(outputStr);
@@ -80,11 +95,7 @@ export class OpenClawAgentExecutor {
       }
 
       const payloads = envelope.result?.payloads || [];
-      const responseText = payloads.map((p: any) => p.text).join('\\n') || '';
-      
-      // La validación Zod final (SpecialistPerspectivePayloadSchema) ocurrirá
-      // en el Use Case que lo llama (RunAssignedSpecialistUseCase), no aquí, 
-      // para mantener el executor agnóstico del negocio narrativo.
+      const responseText = payloads.map((p: any) => p.text).join('\n') || '';
       
       return {
         rawOutput: responseText,

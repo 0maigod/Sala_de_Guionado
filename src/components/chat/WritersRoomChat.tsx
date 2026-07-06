@@ -29,7 +29,20 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
   const [messages, setMessages] = useState<{ id: string; role: 'user' | 'assistant'; content: string; agentName?: string }[]>([]);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const currentProjectIdRef = useRef(projectId);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Keep track of current project id to drop tardy responses
+  useEffect(() => {
+    currentProjectIdRef.current = projectId;
+  }, [projectId]);
+
+  // Sync window.isProcessing for GlobalShell
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).isProcessing = isProcessing;
+    }
+  }, [isProcessing]);
 
   // Workflow State ViewModel
   const [workflowState, setWorkflowState] = useState<WritersRoomWorkflowViewModel>({
@@ -121,12 +134,17 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let done = false;
       let buffer = '';
       
-      while (!done) {
+      while (true) {
+        // Drop tardy response if the project context changed
+        if (currentProjectIdRef.current !== projectId) {
+          console.warn('Dropping tardy response because project context changed.');
+          break;
+        }
+        
         const { value, done: doneReading } = await reader.read();
-        done = doneReading;
+        if (doneReading) break;
         if (value) {
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');

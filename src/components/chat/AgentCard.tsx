@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export function AgentCard({ agent, projectId }: { agent: any, projectId: string }) {
+export function AgentCard({ agent, projectId, isSelected, onToggleSelect }: { agent: any, projectId: string, isSelected?: boolean, onToggleSelect?: () => void }) {
   const [chatInput, setChatInput] = useState('');
   const [showChat, setShowChat] = useState(false);
   const [chatResponse, setChatResponse] = useState('');
@@ -26,9 +26,12 @@ export function AgentCard({ agent, projectId }: { agent: any, projectId: string 
   };
 
   return (
-    <div className="border border-white/10 rounded p-3 mb-2 bg-white/5">
-      <div className="flex justify-between items-center">
-        <strong className="text-[var(--text-primary)]">{agent.conn.displayNameSnapshot}</strong>
+    <div className={`border rounded p-3 mb-2 transition-colors ${isSelected ? 'border-[var(--accent-purple)] bg-[var(--accent-purple)]/10' : 'border-white/10 bg-white/5'}`}>
+      <div className="flex justify-between items-center cursor-pointer" onClick={onToggleSelect}>
+        <strong className="text-[var(--text-primary)] select-none flex items-center gap-2">
+          {agent.conn.displayNameSnapshot}
+          {isSelected && <span className="text-xs bg-[var(--accent-purple)] text-white px-1.5 rounded">Selected</span>}
+        </strong>
         <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded capitalize">{agent.assignment.executionRole}</span>
       </div>
       <div className="text-xs text-[var(--text-muted)] mt-1 flex justify-between">

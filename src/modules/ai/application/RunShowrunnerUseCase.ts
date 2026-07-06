@@ -4,12 +4,14 @@ import { showrunnerRuns, agentRuns, changeRequests } from '../../../db/schema/im
 import { eq, and } from 'drizzle-orm';
 import { WorkflowEventPublisher } from './WorkflowEventPublisher';
 import { createOpenClawExecutor } from '../infrastructure/createOpenClawExecutor';
-import { ShowrunnerInput, ShowrunnerResultSchema } from '../domain/ShowrunnerContracts';
+import { ExecuteValidatedAgentOutput, SemanticValidationError } from './ExecuteValidatedAgentOutput';
+import { ShowrunnerInput, ShowrunnerResult, ShowrunnerResultSchema } from '../domain/ShowrunnerContracts';
 import { CompileProposalOperationsUseCase } from './CompileProposalOperationsUseCase';
 import { randomUUID } from 'crypto';
 
 export interface RunShowrunnerCommand {
   projectId: string;
+  changeRequestId: string;
   perspectiveSessionId: string;
   workflowRunId?: string;
   userId: string;
@@ -108,19 +110,8 @@ export class RunShowrunnerUseCase {
       outputContractVersion: "showrunner-result-v1"
     };
 
-    // Ensure we have a change request, or create a dummy one for MVP tracking
-    let changeRequestId = command.workflowRunId;
-    if (!changeRequestId) {
-      changeRequestId = randomUUID();
-      await db.insert(changeRequests).values({
-        id: changeRequestId,
-        projectId: command.projectId,
-        authorId: command.userId,
-        baseRevisionId: session.baseRevisionId,
-        intentText: session.requestText,
-        status: 'pending'
-      });
-    }
+    // Ensure we have a valid change request ID
+    let changeRequestId = command.changeRequestId;
 
     const showrunnerRunId = randomUUID();
     const agentRunId = randomUUID();
@@ -148,78 +139,69 @@ export class RunShowrunnerUseCase {
     });
 
     const inputJsonStr = JSON.stringify(showrunnerInput, null, 2);
-    let result;
+    const validatedOutputRunner = new ExecuteValidatedAgentOutput();
+    
+    let validatedResult: ShowrunnerResult;
+    let result = { rawOutput: '', model: 'unknown', provider: 'unknown', durationMs: 0 };
     
     try {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          result = await this.executor.execute({
-            agentId: connection.externalAgentId,
-            sessionKey: `${sessionKey}:attempt${attempt}`,
-            input: inputJsonStr,
-            systemPrompt: `Role: ${brief.roleSummary}\nResponsibilities: ${JSON.stringify(brief.responsibilitiesJson)}\nProhibitions: ${JSON.stringify(brief.prohibitionsJson)}\n\nIMPORTANT: OUTPUT STRICT JSON ADHERING TO THE 'showrunner-result-v1' CONTRACT.`,
-            timeoutMs: 300000,
-          });
-          
-          if (!result.rawOutput.includes("⚠️ Agent couldn't generate a response")) {
-             break;
-          }
-          if (attempt === 2) throw new Error("Agent failed to generate response on both attempts.");
-        } catch (execErr) {
-          if (attempt === 2) throw execErr;
-        }
-      }
-
-      if (!result) throw new Error("No result from executor.");
-
-      // Parse JSON with 1 fallback attempt
-      let parsedJson;
-      try {
-        parsedJson = JSON.parse(result.rawOutput);
-      } catch (e) {
-        console.warn("First parse failed, attempting naive extraction...");
-        const jsonMatch = result.rawOutput.match(/```(?:json)?\n([\s\S]*?)\n```/);
-        if (jsonMatch) {
-          parsedJson = JSON.parse(jsonMatch[1]);
-        } else {
-          throw new Error("Invalid JSON: " + result.rawOutput);
-        }
-      }
-
-      const validatedResult = ShowrunnerResultSchema.parse(parsedJson);
-
-      // Validate dispositions refer to valid perspectives
-      const validPerspectiveIds = new Set(perspectivesInput.map(p => p.perspectiveId));
-      for (const disp of validatedResult.dispositions) {
-        if (!validPerspectiveIds.has(disp.perspectiveId)) {
-          throw new Error(`INVALID_PERSPECTIVE_REFERENCE`);
-        }
-      }
-
-      await db.insert(agentRuns).values({
-        id: agentRunId,
+      validatedResult = await validatedOutputRunner.execute<ShowrunnerResult>({
+        executor: this.executor,
+        request: {
+          agentId: connection.externalAgentId,
+          sessionKey,
+          input: inputJsonStr,
+          systemPrompt: `Role: ${brief.roleSummary}\nResponsibilities: ${JSON.stringify(brief.responsibilitiesJson)}\nProhibitions: ${JSON.stringify(brief.prohibitionsJson)}\n\nIMPORTANT: OUTPUT STRICT JSON ADHERING TO THE FOLLOWING SCHEMA:\n{\n  "editorialDecision": "string",\n  "rationale": "string",\n  "dispositions": [\n    {\n      "perspectiveId": "uuid",\n      "status": "adopted" | "partially_adopted" | "rejected" | "preserved_as_tension" | "requires_human_decision",\n      "reason": "string"\n    }\n  ],\n  "preservedTensions": ["string"],\n  "humanQuestions": ["string"],\n  "narrativeArtifact": {\n    "artifactType": "string",\n    "title": "string (optional)",\n    "targetReference": "string (optional)",\n    "content": "string"\n  },\n  "proposedChanges": [\n    {\n      "targetType": "string",\n      "targetReference": "string (optional)",\n      "action": "string",\n      "intention": "string",\n      "proposedContent": "any (optional)",\n      "rationale": "string"\n    }\n  ]\n}`,
+          timeoutMs: 300000,
+          expectJson: true,
+        },
+        schema: ShowrunnerResultSchema,
+        contractName: 'ShowrunnerResult',
+        contractVersion: '1.0',
+        agentRunId,
         projectId: command.projectId,
-        changeRequestId: changeRequestId,
-        taskType: 'showrunner',
-        profile: 'showrunner',
-        orchestrator: 'RunShowrunnerUseCase',
-        provider: 'openclaw',
-        model: result.model,
-        baseRevisionId: session.baseRevisionId,
-        promptVersion: '1.0',
-        schemaVersion: '1.0',
-        executionBriefId: brief.id,
-        executionBriefVersion: brief.version,
-        executionBriefHash: 'hash',
-        executionBriefSnapshotJson: brief,
-        inputSnapshotHash: 'hash',
-        sessionKey: sessionKey,
-        requestPayload: { input: showrunnerInput },
-        rawResponse: result.rawOutput,
-        normalizedResponse: validatedResult,
-        validationStatus: 'success',
-        durationMs: result.durationMs,
+        userId: command.userId,
+        perspectiveSessionId: command.perspectiveSessionId,
+        publisher: this.publisher,
+        semanticValidator: async (data: ShowrunnerResult) => {
+          const errors: SemanticValidationError[] = [];
+          const validPerspectiveIds = new Set(perspectivesInput.map(p => p.perspectiveId));
+          for (let i = 0; i < data.dispositions.length; i++) {
+            const disp = data.dispositions[i];
+            if (!validPerspectiveIds.has(disp.perspectiveId)) {
+              errors.push({ path: `dispositions[${i}].perspectiveId`, message: `INVALID_PERSPECTIVE_REFERENCE: ${disp.perspectiveId}` });
+            }
+          }
+          return errors;
+        }
       });
+      result.rawOutput = JSON.stringify(validatedResult); // fallback
+
+    // Save to DB
+    await db.insert(agentRuns).values({
+      id: agentRunId,
+      projectId: command.projectId,
+      changeRequestId: changeRequestId,
+      taskType: 'showrunner',
+      profile: 'showrunner',
+      orchestrator: 'RunShowrunnerUseCase',
+      provider: 'openclaw',
+      model: result.model,
+      baseRevisionId: session.baseRevisionId,
+      promptVersion: '1.0',
+      schemaVersion: '1.0',
+      executionBriefId: brief.id,
+      executionBriefVersion: brief.version,
+      executionBriefHash: 'hash',
+      executionBriefSnapshotJson: brief,
+      inputSnapshotHash: 'hash',
+      sessionKey: sessionKey,
+      requestPayload: { input: showrunnerInput },
+      rawResponse: result.rawOutput,
+      normalizedResponse: validatedResult,
+      validationStatus: 'success',
+      durationMs: result.durationMs,
+    });
 
       await db.update(showrunnerRuns).set({
         status: 'completed',
@@ -294,7 +276,7 @@ export class RunShowrunnerUseCase {
         inputSnapshotHash: 'hash',
         sessionKey: sessionKey,
         requestPayload: { input: showrunnerInput },
-        rawResponse: '',
+        rawResponse: typeof result !== 'undefined' ? result.rawOutput : '',
         validationStatus: 'failed',
         errorCode: isInvalidRef ? 'INVALID_PERSPECTIVE_REFERENCE' : (isZodError ? 'ZOD_VALIDATION_FAILED' : 'OPENCLAW_UNAVAILABLE'),
         durationMs: 0,
@@ -304,6 +286,7 @@ export class RunShowrunnerUseCase {
         status: 'failed',
         agentRunId: agentRunId,
         error: error.message,
+        rawOutput: typeof result !== 'undefined' ? result.rawOutput : null,
         completedAt: new Date()
       }).where(eq(showrunnerRuns.id, showrunnerRunId));
 

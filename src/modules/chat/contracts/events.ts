@@ -29,6 +29,10 @@ export type WritersRoomProgressStage =
   | "dry_run_started"
   | "dry_run_completed"
   | "dry_run_failed"
+  | "agent_output_validation_failed"
+  | "agent_output_repair_started"
+  | "agent_output_repair_succeeded"
+  | "agent_output_repair_failed"
   | "failed";
 
 export interface WorkflowProgressEvent {

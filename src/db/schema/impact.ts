@@ -55,6 +55,21 @@ export const agentRuns = pgTable('agent_runs', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const agentRunAttempts = pgTable('agent_run_attempts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  agentRunId: uuid('agent_run_id').notNull(),
+  attemptNumber: integer('attempt_number').notNull(),
+  attemptType: varchar('attempt_type', { length: 50 }).notNull(), // 'initial' or 'repair'
+  sessionKey: varchar('session_key', { length: 255 }).notNull(),
+  model: varchar('model', { length: 100 }).notNull(),
+  rawOutput: text('raw_output').notNull(),
+  validationErrors: jsonb('validation_errors'),
+  validationStatus: varchar('validation_status', { length: 50 }).notNull(), // 'success' or 'failed'
+  durationMs: integer('duration_ms').notNull(),
+  contractVersion: varchar('contract_version', { length: 50 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const impactReports = pgTable('impact_reports', {
   id: uuid('id').primaryKey().defaultRandom(),
   changeRequestId: uuid('change_request_id').notNull().references(() => changeRequests.id),

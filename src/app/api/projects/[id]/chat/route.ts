@@ -1,41 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ProcessChatTurnUseCase } from '@/modules/chat/application/ProcessChatTurnUseCase';
-import * as jose from 'jose';
-import { db } from '@/db';
-import { authIdentities, users } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
-
-async function resolveUserFromJWT(req: NextRequest): Promise<string> {
-  const authHeader = req.headers.get('Authorization');
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    try {
-      const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'default-secret-for-test');
-      
-      const { payload } = await jose.jwtVerify(token, secret, {
-        issuer: process.env.JWT_ISSUER || 'urn:sala-guionistas:issuer',
-        audience: process.env.JWT_AUDIENCE || 'urn:sala-guionistas:audience',
-        algorithms: ['HS256', 'RS256']
-      });
-
-      const issuer = payload.iss!;
-      const subject = payload.sub!;
-
-      const [identity] = await db.select().from(authIdentities)
-        .where(and(eq(authIdentities.provider, issuer), eq(authIdentities.providerId, subject)))
-        .limit(1);
-
-      if (identity) {
-        return identity.userId;
-      }
-    } catch (e) {
-      console.error('JWT Verification failed:', e);
-    }
-  }
-  
-  const [firstUser] = await db.select().from(users).limit(1);
-  return firstUser?.id || '00000000-0000-0000-0000-000000000001';
-}
+import { requireAuthenticatedUser, requireProjectMembership } from '@/lib/auth';
 
 export async function POST(
   request: NextRequest,
@@ -43,13 +8,16 @@ export async function POST(
 ) {
   const resolvedParams = await params; 
   const projectId = resolvedParams.id;
-  const userId = await resolveUserFromJWT(request);
+  
+  const user = await requireAuthenticatedUser();
+  await requireProjectMembership(projectId, user.id);
+  const userId = user.id;
 
   try {
     const body = await request.json();
-    const { content, clientMessageId, threadId, explicitIntent, idempotencyKey } = body;
+    const { content, clientMessageId, threadId, explicitIntent, idempotencyKey, agentIds } = body;
 
-    if (!content || !clientMessageId || !idempotencyKey) {
+    if (!content || !clientMessageId) {
       return new Response('Missing required fields', { status: 400 });
     }
 
@@ -62,6 +30,7 @@ export async function POST(
       threadId,
       explicitIntent,
       idempotencyKey,
+      agentIds,
       signal: request.signal,
     });
 

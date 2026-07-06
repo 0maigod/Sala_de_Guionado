@@ -3,7 +3,7 @@ import { MockAgentExecutor } from './MockAgentExecutor';
 import { OllamaAgentExecutor } from './OllamaAgentExecutor';
 
 export function createAgentExecutor(): AgentExecutor {
-  const provider = process.env.AI_PROVIDER || 'mock';
+  const provider = process.env.AI_PROVIDER || 'ollama';
 
   if (provider === 'mock') {
     return new MockAgentExecutor();

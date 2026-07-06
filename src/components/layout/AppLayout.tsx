@@ -2,16 +2,28 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, MessageSquare, BookOpen, Settings, LayoutDashboard } from 'lucide-react';
 import StoryPlan from './StoryPlan';
 import CopilotChat from './CopilotChat';
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ 
+  children,
+  leftPanel,
+  rightPanel
+}: { 
+  children: React.ReactNode,
+  leftPanel?: React.ReactNode,
+  rightPanel?: React.ReactNode
+}) {
+  const params = useParams();
+  const projectId = params?.projectId as string | undefined;
+
   const [isCanonOpen, setIsCanonOpen] = useState(true);
   const [isCopilotOpen, setIsCopilotOpen] = useState(true);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="flex h-full w-full overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)]">
       
       {/* 1. Toolbar de Navegación Fija */}
       <div className="w-16 flex flex-col items-center py-4 glass-panel border-y-0 border-l-0 z-20">
@@ -23,9 +35,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         
         <nav className="flex flex-col gap-6 flex-1 w-full items-center">
-          <button className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors">
+          <Link href="/projects" className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors">
             <LayoutDashboard size={24} />
-          </button>
+          </Link>
           <button className="text-[var(--accent-purple)] transition-colors relative">
             <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-8 bg-[var(--accent-purple)] rounded-r-full"></div>
             <BookOpen size={24} />
@@ -33,7 +45,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors">
             <MessageSquare size={24} />
           </button>
-          <Link href="/settings/openclaw" className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors mt-6" title="Configuración de OpenClaw">
+          <Link href={`/settings/openclaw${projectId ? `?projectId=${projectId}` : ''}`} className="text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors mt-6" title="Configuración de OpenClaw">
             <Settings size={24} />
           </Link>
         </nav>
@@ -45,7 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           isCanonOpen ? 'w-80 opacity-100' : 'w-0 opacity-0 overflow-hidden'
         }`}
       >
-        <StoryPlan />
+        {leftPanel || <StoryPlan />}
       </div>
 
       {/* 3. El Área de Trabajo (Beat Plan / Script) */}
@@ -58,7 +70,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             >
               {isCanonOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
             </button>
-            <span className="font-medium px-2 text-sm text-[var(--text-secondary)]">Scene 24 - Instructions</span>
           </div>
           <div className="flex items-center gap-2">
             <button 
@@ -81,7 +92,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           isCopilotOpen ? 'w-96 opacity-100' : 'w-0 opacity-0 overflow-hidden'
         }`}
       >
-        <CopilotChat />
+        {rightPanel || <CopilotChat />}
       </div>
 
     </div>
