@@ -15,7 +15,7 @@ export async function POST(
 
   try {
     const body = await request.json();
-    const { content, clientMessageId, threadId, explicitIntent, idempotencyKey, agentIds } = body;
+    const { content, clientMessageId, threadId, explicitIntent, idempotencyKey, agentIds, explorationContext } = body;
 
     if (!content || !clientMessageId) {
       return new Response('Missing required fields', { status: 400 });
@@ -31,6 +31,7 @@ export async function POST(
       explicitIntent,
       idempotencyKey,
       agentIds,
+      explorationContext,
       signal: request.signal,
     });
 
@@ -38,7 +39,13 @@ export async function POST(
       async start(controller) {
         try {
           for await (const event of stream) {
-            controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + '\n'));
+            if (request.signal.aborted) break;
+            try {
+              controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + '\n'));
+            } catch (err) {
+              // Ignore enqueue errors (e.g., if controller closed mid-stream)
+              break;
+            }
           }
         } catch (error: any) {
           console.error('Stream error:', error);

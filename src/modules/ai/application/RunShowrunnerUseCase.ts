@@ -32,10 +32,6 @@ export class RunShowrunnerUseCase {
       throw new Error(`Cannot run showrunner. Session is ${session.status}`);
     }
 
-    // Must not have failed required specialists
-    if (session.status === 'failed') {
-      throw new Error("Cannot run showrunner. Required specialists failed.");
-    }
 
     const bundle = await db.query.mechanicalPerspectiveBundles.findFirst({
       where: (b, { eq }) => eq(b.perspectiveSessionId, command.perspectiveSessionId)
@@ -195,7 +191,6 @@ export class RunShowrunnerUseCase {
       executionBriefHash: 'hash',
       executionBriefSnapshotJson: brief,
       inputSnapshotHash: 'hash',
-      sessionKey: sessionKey,
       requestPayload: { input: showrunnerInput },
       rawResponse: result.rawOutput,
       normalizedResponse: validatedResult,
@@ -205,7 +200,6 @@ export class RunShowrunnerUseCase {
 
       await db.update(showrunnerRuns).set({
         status: 'completed',
-        agentRunId: agentRunId,
         decisionsJson: { dispositions: validatedResult.dispositions, rationale: validatedResult.rationale, editorialDecision: validatedResult.editorialDecision },
         proposedChangesJson: validatedResult.proposedChanges,
         narrativeArtifactJson: validatedResult.narrativeArtifact,
@@ -274,7 +268,6 @@ export class RunShowrunnerUseCase {
         executionBriefHash: 'hash',
         executionBriefSnapshotJson: brief,
         inputSnapshotHash: 'hash',
-        sessionKey: sessionKey,
         requestPayload: { input: showrunnerInput },
         rawResponse: typeof result !== 'undefined' ? result.rawOutput : '',
         validationStatus: 'failed',
@@ -284,7 +277,6 @@ export class RunShowrunnerUseCase {
 
       await db.update(showrunnerRuns).set({
         status: 'failed',
-        agentRunId: agentRunId,
         error: error.message,
         rawOutput: typeof result !== 'undefined' ? result.rawOutput : null,
         completedAt: new Date()

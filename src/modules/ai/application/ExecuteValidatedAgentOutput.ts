@@ -126,7 +126,8 @@ export class ExecuteValidatedAgentOutput {
           userId,
           perspectiveSessionId,
           timestamp: new Date().toISOString(),
-          details: `Attempt ${attempt - 1} of ${this.MAX_REPAIR_ATTEMPTS}`
+          status: 'running',
+          details: { message: `Attempt ${attempt - 1} of ${this.MAX_REPAIR_ATTEMPTS}` }
         }, true);
       }
 
@@ -209,7 +210,8 @@ export class ExecuteValidatedAgentOutput {
           await publisher.publish({
             type: 'agent_output_repair_succeeded',
             projectId, userId, perspectiveSessionId,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            status: 'completed'
           }, true);
         }
         return parsedData as T;
@@ -220,7 +222,8 @@ export class ExecuteValidatedAgentOutput {
         type: 'agent_output_validation_failed',
         projectId, userId, perspectiveSessionId,
         timestamp: new Date().toISOString(),
-        details: `${errorCategory} error in attempt ${attempt}`
+        status: 'failed',
+        details: { message: `${errorCategory} error in attempt ${attempt}` }
       }, true);
 
       // Si fallamos y ya agotamos intentos, lanzar error final
@@ -230,7 +233,8 @@ export class ExecuteValidatedAgentOutput {
             type: 'agent_output_repair_failed',
             projectId, userId, perspectiveSessionId,
             timestamp: new Date().toISOString(),
-            details: `Failed after ${this.MAX_REPAIR_ATTEMPTS} repair attempts.`
+            status: 'failed',
+            details: { message: `Repair attempt ${attempt} failed` }
           }, true);
         }
         throw new Error(`Validation failed permanently after ${attempt} attempts. Category: ${errorCategory}. Errors: ${JSON.stringify(validationErrors)}`);

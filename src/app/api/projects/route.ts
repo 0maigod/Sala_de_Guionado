@@ -1,20 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CreateProjectUseCase } from '@/modules/core/application/CreateProjectUseCase';
-import { MockOIDCVerifier } from '@/modules/auth/infrastructure/MockOIDCVerifier';
+import { requireAuthenticatedUser } from '@/lib/auth';
 
-const authVerifier = new MockOIDCVerifier();
 const useCase = new CreateProjectUseCase();
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const payload = await authVerifier.verify(token);
-
+    const user = await requireAuthenticatedUser();
     const body = await req.json();
     const { name } = body;
 
@@ -24,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const result = await useCase.execute({
       name,
-      authorId: payload.sub as string,
+      authorId: user.id,
     });
 
     return NextResponse.json(result, { status: 201 });

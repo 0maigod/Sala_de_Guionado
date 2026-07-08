@@ -1,7 +1,7 @@
 import { db } from '@/db';
 import { changeRequests, changeProposals, proposalBatches, proposalOperations, scenes, sceneVersions, revisions } from '@/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
-import { ShowrunnerResult } from '../../ai/contracts/showrunner';
+import { ShowrunnerResult } from '../../ai/domain/ShowrunnerContracts';
 
 export class CompileProposalOperationsUseCase {
   async execute(params: {

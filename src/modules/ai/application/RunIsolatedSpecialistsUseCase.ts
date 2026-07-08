@@ -102,6 +102,7 @@ export class RunIsolatedSpecialistsUseCase {
         const result = await this.specialistRunner.execute({
           assignmentId: assignment.id,
           projectId: command.projectId,
+          userId: command.userId,
           baseRevisionId: command.baseRevisionId,
           changeRequestId: command.workflowRunId || command.perspectiveSessionId, // Using session ID as fallback for MVP if no workflow
           input: command.requestText,

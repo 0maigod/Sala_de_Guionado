@@ -1,24 +1,25 @@
 import { requireAuthenticatedUser } from '@/lib/auth';
 import { db } from '@/db';
-import { projects, projectMembers } from '@/db/schema';
+import { projects, projectMembers } from '@/db/schema/core';
 import { eq, desc } from 'drizzle-orm';
 import Link from 'next/link';
-import { FolderPlus, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import CreateProjectButton from '@/components/layout/CreateProjectButton';
+import DeleteProjectButton from '@/components/layout/DeleteProjectButton';
 
 export default async function ProjectsDashboard() {
   const user = await requireAuthenticatedUser();
 
-  // Obtener proyectos accesibles
   const userProjects = await db
     .select({
       id: projects.id,
       name: projects.name,
-      updatedAt: projects.updatedAt,
+      createdAt: projects.createdAt,
     })
     .from(projects)
     .innerJoin(projectMembers, eq(projects.id, projectMembers.projectId))
     .where(eq(projectMembers.userId, user.id))
-    .orderBy(desc(projects.updatedAt));
+    .orderBy(desc(projects.createdAt));
 
   const lastProject = userProjects[0]; // TODO: Mejorar utilizando 'lastAccessedAt' en la base de datos
 
@@ -38,7 +39,7 @@ export default async function ProjectsDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-bold">{lastProject.name || 'Proyecto sin título'}</h3>
-                <span className="text-xs text-[var(--text-secondary)]">Modificado {lastProject.updatedAt?.toLocaleDateString()}</span>
+                <span className="text-xs text-[var(--text-secondary)]">Creado {lastProject.createdAt?.toLocaleDateString()}</span>
               </div>
               <Link 
                 href={`/projects/${lastProject.id}/story-plan`}
@@ -53,10 +54,7 @@ export default async function ProjectsDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           
           {/* Card Crear Nuevo */}
-          <button className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--border-primary)] hover:border-[var(--accent-cyan)] hover:bg-[var(--accent-cyan)]/5 rounded-xl p-8 transition-colors text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] min-h-[160px]">
-            <FolderPlus size={32} />
-            <span className="font-semibold">Crear proyecto</span>
-          </button>
+          <CreateProjectButton />
 
           {/* Listado de proyectos accesibles */}
           {userProjects.map((p) => (
@@ -69,7 +67,10 @@ export default async function ProjectsDashboard() {
                 {p.name || 'Proyecto sin título'}
               </h3>
               <div className="mt-auto pt-4 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>{p.updatedAt?.toLocaleDateString()}</span>
+                <span>{p.createdAt?.toLocaleDateString()}</span>
+                <div className="z-10 relative">
+                  <DeleteProjectButton projectId={p.id} />
+                </div>
               </div>
             </Link>
           ))}

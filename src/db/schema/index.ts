@@ -5,3 +5,6 @@ export * from './impact';
 export * from './chat';
 export * from './agents';
 export * from './story_plan';
+export * from './character_drafts';
+export * from './character_relationships';
+export * from './artifacts';

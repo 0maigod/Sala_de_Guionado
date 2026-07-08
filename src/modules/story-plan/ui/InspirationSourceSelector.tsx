@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Lightbulb, Newspaper, Image as ImageIcon, User, FolderArchive } from 'lucide-react';
-import { InspirationSourceType } from '../../domain/StoryPlanContracts';
+import { InspirationSourceType } from '../domain/StoryPlanContracts';
 
 interface InspirationSourceSelectorProps {
   selected: InspirationSourceType | null;

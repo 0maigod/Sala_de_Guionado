@@ -1,0 +1,18 @@
+{
+  "agents": {
+    "list": [
+      {
+        "id": "main"
+      },
+      {
+        "id": "bartis",
+        "model": "ollama/gemma4:12b",
+        "skills": [],
+        "contextInjection": "never",
+        "experimental": {
+          "localModelLean": true
+        }
+      }
+    ]
+  }
+}

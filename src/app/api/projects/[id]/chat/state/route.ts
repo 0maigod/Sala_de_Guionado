@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
 import { changeRequests, changeProposals, proposalBatches, impactReports, perspectiveSessions, specialistPerspectives, mechanicalPerspectiveBundles, showrunnerRuns, proposalOperations } from '@/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, asc } from 'drizzle-orm';
 import * as jose from 'jose';
 import { authIdentities } from '@/db/schema';
 import { and } from 'drizzle-orm';
@@ -52,7 +52,7 @@ export async function GET(
       .orderBy(desc(changeRequests.createdAt))
       .limit(1);
 
-    if (!latestCR || latestCR.status === 'completed' || latestCR.status === 'failed') {
+    if (!latestCR || latestCR.status === 'applied' || latestCR.status === 'failed' || latestCR.status === 'rejected') {
       return new Response(JSON.stringify({ state: null }), { status: 200 });
     }
 
@@ -65,7 +65,7 @@ export async function GET(
     };
 
     // Perspectives
-    const [session] = await db.select().from(perspectiveSessions).where(eq(perspectiveSessions.changeRequestId, latestCR.id)).orderBy(desc(perspectiveSessions.createdAt)).limit(1);
+    const [session] = await db.select().from(perspectiveSessions).where(eq(perspectiveSessions.workflowRunId, latestCR.id)).orderBy(desc(perspectiveSessions.startedAt)).limit(1);
     if (session) {
        const perspectives = await db.select().from(specialistPerspectives).where(eq(specialistPerspectives.perspectiveSessionId, session.id));
        state.perspectives = perspectives.map(p => ({
@@ -81,7 +81,7 @@ export async function GET(
          state.consolidation = bundle.resultJson;
        }
 
-       const [showrunnerRun] = await db.select().from(showrunnerRuns).where(eq(showrunnerRuns.perspectiveSessionId, session.id)).orderBy(desc(showrunnerRuns.createdAt)).limit(1);
+       const [showrunnerRun] = await db.select().from(showrunnerRuns).where(eq(showrunnerRuns.perspectiveSessionId, session.id)).orderBy(desc(showrunnerRuns.startedAt)).limit(1);
        if (showrunnerRun && showrunnerRun.decisionsJson) {
          state.showrunnerDecision = showrunnerRun.decisionsJson;
        }
@@ -90,8 +90,8 @@ export async function GET(
     // Proposals
     const [proposal] = await db.select().from(changeProposals).where(eq(changeProposals.proposalLineageId, latestCR.id)).orderBy(desc(changeProposals.createdAt)).limit(1);
     if (proposal) {
-       const [batch] = await db.select().from(proposalBatches).where(eq(proposalBatches.proposalId, proposal.id)).limit(1);
-       let changes = [];
+       const [batch] = await db.select().from(proposalBatches).where(eq(proposalBatches.proposalId, proposal.id)).orderBy(asc(proposalBatches.sequence)).limit(1);
+       let changes: any[] = [];
        if (batch) {
          const ops = await db.select().from(proposalOperations).where(eq(proposalOperations.batchId, batch.id));
          changes = ops.map(op => ({

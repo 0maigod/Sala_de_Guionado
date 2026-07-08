@@ -59,3 +59,9 @@
 **Estado**: Decidido
 **Decisión**: La referencia visual (mockup) provista es una guía de intención, no un contrato pixel-perfect.
 **Motivo**: El desarrollo utilizará los tokens existentes de Tailwind (`--accent-purple`, `--glass-border`, etc.) para mantener consistencia.
+
+## 2026-07-07 — Refactor UX de Exploración Estructurada
+**Estado**: Decidido
+**Decisión**: El workspace central es la superficie de edición estructurada de la exploración del Story Plan, operando con auto-guardado local/remoto. Writers Room es la superficie conversacional y de asistencia contextual (no es el lugar primario de respuesta). Las respuestas no ingresan al Canon.
+**Motivo**: Evitar confusión entre conversaciones libres, propuestas de LLM, borradores del usuario y acuerdos para la exploración. Reubica al usuario en control del texto final.
+**Relacionado con**: [ADR-0022](../decisions/ADR-0022-progressive-story-plan-writers-room.md)

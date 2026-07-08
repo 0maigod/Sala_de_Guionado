@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import { useExplorationStore } from '@/store/explorationStore';
 import { WritersRoomWorkflowViewModel } from './WritersRoomWorkflowViewModel';
 import { WorkflowProgressEvent } from '@/modules/chat/contracts/events';
 import { User, Crown, Send } from 'lucide-react';
@@ -17,6 +18,7 @@ import { AgentCard } from './AgentCard';
 
 export interface WritersRoomChatProps {
   projectId: string;
+  contextKey?: string;
   initialThreadId?: string;
   targetName?: string;
   hideGovernance?: boolean;
@@ -25,8 +27,8 @@ export interface WritersRoomChatProps {
 
 
 
-export function WritersRoomChat({ projectId, initialThreadId, targetName = "Story Plan", hideGovernance = false, defaultIntent }: WritersRoomChatProps) {
-  const [messages, setMessages] = useState<{ id: string; role: 'user' | 'assistant'; content: string; agentName?: string }[]>([]);
+export function WritersRoomChat({ projectId, contextKey, initialThreadId, targetName = "Story Plan", hideGovernance = false, defaultIntent }: WritersRoomChatProps) {
+  const [messages, setMessages] = useState<{ id: string; role: 'user' | 'assistant'; content: string; agentName?: string; fieldCandidate?: any }[]>([]);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const currentProjectIdRef = useRef(projectId);
@@ -36,6 +38,11 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
   useEffect(() => {
     currentProjectIdRef.current = projectId;
   }, [projectId]);
+
+  // Exploration context integration
+  const { contexts } = useExplorationStore();
+  const explorationContext = contexts[contextKey || projectId];
+  const activeThreadId = initialThreadId || explorationContext?.chatThreadId;
 
   // Sync window.isProcessing for GlobalShell
   useEffect(() => {
@@ -59,7 +66,8 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
         const res = await fetch(`/api/settings/openclaw/agents`);
         if (res.ok) {
           const allAgents = await res.json();
-          setSystemAgents(allAgents.filter((a: any) => a.status === 'available'));
+          // Req 13: VONCLO no aparece como chip (siempre es el orquestador por defecto)
+          setSystemAgents(allAgents.filter((a: any) => a.status === 'available' && a.id !== 'vonclo'));
         }
       } catch (e) {
         console.error("Failed to load assigned agents", e);
@@ -95,11 +103,46 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
     fetchState();
   }, [projectId]);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleUseCandidate = (candidate: any, isAssistant: boolean) => {
+    if (!explorationContext?.activeQuestionKey) return;
+    
+    window.dispatchEvent(new CustomEvent('use-field-candidate', { 
+      detail: { 
+        projectId, 
+        characterDraftId: contextKey !== projectId ? contextKey : undefined,
+        questionKey: explorationContext.activeQuestionKey,
+        content: candidate.content,
+        provenance: candidate.provenance || (isAssistant ? 'vonclo' : 'human'),
+        isPremature: candidate.isPremature,
+        missingPrerequisites: candidate.missingPrerequisites
+      } 
+    }));
+  };
+
+  // Expose handleSend via a ref to be called from the event listener without dependency hell
+  const handleSendRef = useRef<((content?: string) => Promise<void>) | null>(null);
+  useEffect(() => {
+    handleSendRef.current = handleSend;
+  });
+
+  useEffect(() => {
+    const handleExternalSend = (e: CustomEvent) => {
+      if (e.detail?.projectId === projectId && e.detail?.content) {
+        if (handleSendRef.current) {
+          handleSendRef.current(e.detail.content);
+        }
+      }
+    };
+    window.addEventListener('send-chat-message', handleExternalSend as EventListener);
+    return () => window.removeEventListener('send-chat-message', handleExternalSend as EventListener);
+  }, [projectId]);
+
+  const handleSend = async (overrideInput?: string | React.MouseEvent | Event) => {
+    const textToSend = typeof overrideInput === 'string' ? overrideInput : input;
+    if (!textToSend.trim()) return;
     
     const clientMessageId = `msg-${Date.now()}`;
-    const userMessage = { id: clientMessageId, role: 'user' as const, content: input };
+    const userMessage = { id: clientMessageId, role: 'user' as const, content: textToSend };
     const assistantMessage = { id: `ast-${clientMessageId}`, role: 'assistant' as const, content: '' };
     
     setMessages(prev => [...prev, userMessage, assistantMessage]);
@@ -119,18 +162,21 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content: input,
+          content: textToSend,
           clientMessageId,
-          threadId: initialThreadId,
+          threadId: activeThreadId,
           agentIds: selectedAgentIds.length > 0 ? selectedAgentIds : undefined,
           idempotencyKey: `idk-${clientMessageId}`,
-          explicitIntent: defaultIntent
+          explicitIntent: defaultIntent,
+          explorationContext: { ...explorationContext, contextKey: contextKey || projectId } // Inyectar contexto de exploración
         }),
         signal: abortControllerRef.current.signal,
       });
 
       if (!response.body) throw new Error('No readable stream');
-
+      if (response.ok) {
+        setSelectedAgentIds([]); // clear chips when the server accepts the turn
+      }
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -213,6 +259,12 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
 
                   return nextState;
                 });
+              } else if (event.type === 'artifact.created' && (event.artifactType === 'field_candidate' || event.artifactType === 'character_field_candidate')) {
+                setMessages(prev => prev.map(msg => 
+                  msg.id === assistantMessage.id 
+                    ? { ...msg, fieldCandidate: event.payload }
+                    : msg
+                ));
               } else if (event.type === 'turn.failed') {
                 setWorkflowState(prev => ({ ...prev, error: event.error, technicalDetails: event.technicalDetails, progress: { ...prev.progress, status: 'failed' } }));
               }
@@ -327,9 +379,20 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
             </div>
           )}
           {messages.map((m, i) => (
-            <div key={i} className={`p-3 rounded-xl border border-white/5 ${m.role === 'user' ? 'bg-[#3b82f6]/20 ml-8 text-[var(--text-primary)]' : 'bg-white/5 mr-8 text-[var(--text-primary)]'}`}>
+            <div key={i} className={`p-3 rounded-xl border border-white/5 ${m.role === 'user' ? 'bg-[#3b82f6]/20 ml-8 text-[var(--text-primary)]' : 'bg-white/5 mr-8 text-[var(--text-primary)]'} flex flex-col`}>
               {m.role === 'assistant' && <p className="font-semibold mb-2 flex items-center gap-2 text-[var(--text-secondary)] text-xs uppercase tracking-wider"><Crown size={12} /> {m.agentName || 'VONCLO'}</p>}
               <p className="whitespace-pre-wrap text-sm">{m.content}</p>
+              
+              {explorationContext?.activeQuestionKey && m.fieldCandidate && m.fieldCandidate.questionKey === explorationContext.activeQuestionKey && (
+                <div className="mt-3 flex justify-end">
+                  <button
+                    onClick={() => handleUseCandidate(m.fieldCandidate, m.role === 'assistant')}
+                    className="text-xs px-3 py-1.5 bg-[var(--accent-cyan)] text-black rounded-md font-medium transition-colors shadow-sm hover:bg-[var(--accent-cyan)]/90"
+                  >
+                    Usar en el campo
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -339,7 +402,7 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-xs px-2 py-1 rounded-md bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center gap-2 cursor-default font-medium border border-[var(--accent-purple)]/30">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-purple)]"></span>
-              Target: {targetName}
+              Target: {targetName} {explorationContext?.activeQuestionLabel && ` > ${explorationContext.activeQuestionLabel}`}
             </span>
             
             <div className="h-4 w-px bg-white/10 mx-1"></div>
@@ -418,7 +481,7 @@ export function WritersRoomChat({ projectId, initialThreadId, targetName = "Stor
             />
             <button 
               className="absolute bottom-3 right-3 p-2 bg-[#A855F7] rounded-lg hover:bg-[#9333EA] text-white transition-colors disabled:opacity-50"
-              onClick={handleSend}
+              onClick={() => handleSend()}
               disabled={isProcessing || !input.trim()}
             >
               <Send size={16} />

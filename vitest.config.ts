@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     env: {
-      DATABASE_URL: 'postgresql://test_user:test_password@localhost:5433/test_db'
+      DATABASE_URL: 'postgresql://sala_user:sala_password@localhost:5432/sala_db'
     },
     include: ['src/tests/**/*.test.ts'],
     alias: {

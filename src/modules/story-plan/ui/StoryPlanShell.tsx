@@ -1,14 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { InspirationSourceType, StoryExplorationState } from '../../domain/StoryPlanContracts';
+import { InspirationSourceType, StoryExplorationState } from '../domain/StoryPlanContracts';
 import InspirationSourceSelector from './InspirationSourceSelector';
 import InspirationSeedEditor from './InspirationSeedEditor';
+import ExplorationQuestionnaire from '@/components/story-plan/ExplorationQuestionnaire';
 import { Loader2, AlertTriangle, Play, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useExplorationStore } from '@/store/explorationStore';
+import { STORY_PLAN_EXPLORATION_V1 } from '@/lib/questionnaires/story-plan-v1';
+import { STORY_PLAN_EXPLORATION_V2, QUESTIONNAIRE_VERSION_V2 } from '@/lib/questionnaires/story-plan-v2';
 
 export default function StoryPlanShell({ projectId }: { projectId: string }) {
   const router = useRouter();
+  const { setExplorationContext } = useExplorationStore();
   const [state, setState] = useState<StoryExplorationState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +24,15 @@ export default function StoryPlanShell({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     fetchState();
+    
+    const handleUpdate = (e: CustomEvent) => {
+      if (e.detail?.projectId === projectId) {
+        fetchState();
+      }
+    };
+    
+    window.addEventListener('story-plan-updated', handleUpdate as EventListener);
+    return () => window.removeEventListener('story-plan-updated', handleUpdate as EventListener);
   }, [projectId]);
 
   const fetchState = async () => {
@@ -27,6 +41,13 @@ export default function StoryPlanShell({ projectId }: { projectId: string }) {
       if (!res.ok) throw new Error('Failed to fetch state');
       const data = await res.json();
       setState(data);
+      if (data.session) {
+        setExplorationContext(projectId, { 
+          sessionId: data.session.id,
+          chatThreadId: data.session.chatThreadId,
+          questionnaireVersion: data.session.questionnaireVersion
+        });
+      }
       if (data.inspiration) {
         setSelectedSourceType(data.inspiration.sourceType);
       }
@@ -58,6 +79,13 @@ export default function StoryPlanShell({ projectId }: { projectId: string }) {
       if (!res.ok) throw new Error('Failed to start exploration');
       const newState = await res.json();
       setState(newState);
+      if (newState.session) {
+        setExplorationContext(projectId, { 
+          sessionId: newState.session.id,
+          chatThreadId: newState.session.chatThreadId,
+          questionnaireVersion: newState.session.questionnaireVersion
+        });
+      }
       // We do not reload the whole page, but we could if we want WritersRoomChat to react to the new threadId.
       // But we probably want to update the AppLayout or notify WritersRoomChat about the active thread.
       // We will handle that by passing the threadId as a query param or context if needed, but for now 
@@ -97,18 +125,51 @@ export default function StoryPlanShell({ projectId }: { projectId: string }) {
       )}
 
       {isExplorationPhase ? (
-        <div className="flex flex-col items-center justify-center p-12 glass-panel border border-[var(--accent-cyan)]/30 rounded-2xl text-center bg-[var(--accent-cyan)]/5">
-          <div className="w-16 h-16 rounded-full bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(var(--accent-cyan-rgb),0.3)]">
-            <Sparkles size={32} />
+        <div className="w-full">
+          <div className="flex items-center gap-2 p-4 mb-6 bg-[var(--accent-cyan)]/10 border border-[var(--accent-cyan)]/20 rounded-xl text-[var(--accent-cyan)] text-sm shadow-sm">
+            <Sparkles size={18} />
+            <span>Semilla confirmada. Puedes hablar con VONCLO en el panel derecho para explorar tu historia.</span>
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">¡Semilla Plantada!</h2>
-          <p className="text-[var(--text-secondary)] max-w-md mb-6">
-            La idea original ha sido registrada con éxito en el sistema.
-          </p>
-          <div className="flex items-center gap-2 text-[var(--accent-cyan)] font-medium p-3 px-6 rounded-full bg-[var(--accent-cyan)]/10 border border-[var(--accent-cyan)]/20">
-            <Play size={18} />
-            <span>Escribe un mensaje a VONCLO en el chat de la derecha para comenzar a desarrollar la historia.</span>
-          </div>
+          <ExplorationQuestionnaire 
+            answers={state?.answers || {}} 
+            questions={state?.session?.questionnaireVersion === QUESTIONNAIRE_VERSION_V2 ? STORY_PLAN_EXPLORATION_V2 : STORY_PLAN_EXPLORATION_V1}
+            contextKey={projectId}
+            adapter={{
+              saveDraft: async (questionKey, content, status, interactionMode, structuredData) => {
+                if (!state?.session?.id) return false;
+                const res = await fetch(`/api/projects/${projectId}/story-plan/explorations/${state.session.id}/answers`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    questionKey,
+                    questionnaireVersion: state.session.questionnaireVersion || 'v1',
+                    content,
+                    status,
+                    interactionMode,
+                    clientActionId: `save-${Date.now()}`,
+                    structuredData
+                  })
+                });
+                return res.ok;
+              },
+              sendModeCommand: async (questionKey, mode, questionnaireVersion) => {
+                const res = await fetch(`/api/projects/${projectId}/story-plan/exploration/command`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'select_mode',
+                    questionKey,
+                    interactionMode: mode,
+                    questionnaireVersion: questionnaireVersion || 'v1'
+                  })
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  if (data.sessionId) setExplorationContext(projectId, { sessionId: data.sessionId });
+                }
+              }
+            }}
+          />
         </div>
       ) : (
         <>

@@ -14,12 +14,16 @@ export type WorkflowEventType =
   | 'proposal_compiling'
   | 'proposal_ready'
   | 'consolidation_completed'
-  | 'perspective_session_failed';
+  | 'perspective_session_failed'
+  | 'agent_output_repair_started'
+  | 'agent_output_repair_succeeded'
+  | 'agent_output_repair_failed'
+  | 'agent_output_validation_failed';
 
 export interface WorkflowEvent {
   type: WorkflowEventType;
   workflowRunId?: string;
-  perspectiveSessionId: string;
+  perspectiveSessionId?: string;
   projectId: string;
   userId: string;
   agentRunId?: string;

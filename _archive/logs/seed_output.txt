@@ -1,0 +1,4 @@
+Seeding agents...
+BARTIS Assignment ID: 7488ecfc-e580-4e45-9756-c69340df58d1
+CONTINUISTA Assignment ID: 573bf286-52be-445a-83c8-bb86bbe8a030
+Project ID: 4e57fb3a-ed83-4938-b7e8-4a03a1cccc27

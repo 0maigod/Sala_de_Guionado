@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { InspirationSourceType } from '../../domain/StoryPlanContracts';
+import { InspirationSourceType } from '../domain/StoryPlanContracts';
 import { Loader2 } from 'lucide-react';
 
 interface InspirationSeedEditorProps {

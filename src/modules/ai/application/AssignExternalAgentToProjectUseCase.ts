@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { projectAgentAssignments, externalAgentConnections } from '@/db/schema/agents';
+import { projectAgentAssignments, externalAgentConnections, agentExecutionBriefs } from '@/db/schema/agents';
 import { eq, and } from 'drizzle-orm';
 
 export interface AssignAgentRequest {
@@ -37,12 +37,15 @@ export class AssignExternalAgentToProjectUseCase {
           throw new Error('There is already an active showrunner for this project. Disable it first.');
         }
       }
+      let brief = await tx.select().from(agentExecutionBriefs).limit(1);
+      let briefId = brief[0]?.id || '00000000-0000-0000-0000-000000000000';
 
       // Insertar asignación
       const [assignment] = await tx.insert(projectAgentAssignments).values({
         projectId: req.projectId,
         externalAgentConnectionId: req.externalAgentConnectionId,
         executionRole: req.executionRole,
+        executionBriefId: briefId,
         outputContract: req.outputContract,
         required: req.required ?? false,
         enabled: req.enabled ?? true,

@@ -11,11 +11,11 @@ export const InspirationSourceTypeSchema = z.enum([
 export type InspirationSourceType = z.infer<typeof InspirationSourceTypeSchema>;
 
 export const StartExplorationRequestSchema = z.object({
-  projectId: z.string().uuid(),
-  userId: z.string().uuid(),
+  projectId: z.string(),
+  userId: z.string(),
   sourceType: InspirationSourceTypeSchema,
   originalText: z.string().optional(),
-  sourceUrl: z.string().url().optional().or(z.literal('')),
+  sourceUrl: z.string().optional(),
   description: z.string().optional(),
   // For MVP we just take strings for attachments. Real attachments would be handled differently.
   attachmentReference: z.string().optional(),
@@ -36,6 +36,7 @@ export interface StoryExplorationSession {
   id: string;
   projectId: string;
   chatThreadId: string | null;
+  questionnaireVersion: string;
   status: StoryExplorationStatus;
   createdBy: string;
   createdAt: Date;
@@ -55,4 +56,5 @@ export interface InspirationSource {
 export interface StoryExplorationState {
   session: StoryExplorationSession | null;
   inspiration: InspirationSource | null;
+  answers?: Record<string, any>;
 }

@@ -50,7 +50,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         responsibilitiesJson: [],
         prohibitionsJson: [],
         outputContract: 'specialist-perspective',
-        outputContractVersion: 'v1'
+        outputContractVersion: 'v1',
+        createdBy: user.id
       }).returning();
       briefId = newBrief[0].id;
     }

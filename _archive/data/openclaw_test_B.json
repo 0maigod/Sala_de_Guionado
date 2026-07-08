@@ -1,0 +1,235 @@
+{
+  "runId": "2ad05326-0fc3-4aa9-b2ba-40e039d77bec",
+  "status": "ok",
+  "summary": "completed",
+  "result": {
+    "payloads": [
+      {
+        "text": "⚠️ Agent couldn't generate a response. Please try again.",
+        "mediaUrl": null
+      }
+    ],
+    "meta": {
+      "durationMs": 31355,
+      "agentMeta": {
+        "sessionId": "032f1adf-9a95-4adc-9753-fcf51834e1ad",
+        "sessionFile": "/Users/macroma/.openclaw/agents/bartis/sessions/032f1adf-9a95-4adc-9753-fcf51834e1ad.jsonl",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "contextTokens": 128000,
+        "agentHarnessId": "openclaw",
+        "usage": {
+          "input": 4095,
+          "output": 1,
+          "total": 4096
+        },
+        "lastCallUsage": {
+          "input": 4095,
+          "output": 1,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 4096
+        },
+        "promptTokens": 4095,
+        "contextBudgetStatus": {
+          "schemaVersion": 1,
+          "source": "pre-prompt-estimate",
+          "updatedAt": 1783006461745,
+          "provider": "ollama",
+          "model": "gemma4:12b",
+          "route": "fits",
+          "shouldCompact": false,
+          "estimatedPromptTokens": 5537,
+          "contextTokenBudget": 128000,
+          "promptBudgetBeforeReserve": 108000,
+          "reserveTokens": 20000,
+          "effectiveReserveTokens": 20000,
+          "remainingPromptBudgetTokens": 102463,
+          "overflowTokens": 0,
+          "toolResultReducibleChars": 0,
+          "messageCount": 4,
+          "unwindowedMessageCount": 4,
+          "sessionId": "032f1adf-9a95-4adc-9753-fcf51834e1ad"
+        },
+        "fallbackAttempts": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "error": "⚠️ Agent couldn't generate a response. Please try again.",
+            "reason": "format",
+            "code": "incomplete_result"
+          }
+        ]
+      },
+      "aborted": false,
+      "systemPromptReport": {
+        "source": "run",
+        "generatedAt": 1783006461729,
+        "sessionId": "032f1adf-9a95-4adc-9753-fcf51834e1ad",
+        "sessionKey": "agent:bartis:main",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "workspaceDir": "/Users/macroma/.openclaw/workspace-bartis",
+        "bootstrapMaxChars": 20000,
+        "bootstrapTotalMaxChars": 60000,
+        "bootstrapTruncation": {
+          "warningMode": "always",
+          "warningShown": false,
+          "truncatedFiles": 0,
+          "nearLimitFiles": 0,
+          "totalNearLimit": false
+        },
+        "sandbox": {
+          "mode": "off",
+          "sandboxed": false
+        },
+        "systemPrompt": {
+          "chars": 17974,
+          "hash": "9617f7ba77b5ed46d658f261c0050c2a8f10e16d8328ca85d99bcd40773bc4df",
+          "projectContextChars": 2768,
+          "nonProjectContextChars": 15206
+        },
+        "injectedWorkspaceFiles": [
+          {
+            "name": "AGENTS.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/AGENTS.md",
+            "missing": false,
+            "rawChars": 90,
+            "injectedChars": 90,
+            "truncated": false
+          },
+          {
+            "name": "SOUL.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/SOUL.md",
+            "missing": false,
+            "rawChars": 100,
+            "injectedChars": 100,
+            "truncated": false
+          },
+          {
+            "name": "TOOLS.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/TOOLS.md",
+            "missing": false,
+            "rawChars": 132,
+            "injectedChars": 132,
+            "truncated": false
+          },
+          {
+            "name": "IDENTITY.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/IDENTITY.md",
+            "missing": false,
+            "rawChars": 121,
+            "injectedChars": 121,
+            "truncated": false
+          },
+          {
+            "name": "USER.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/USER.md",
+            "missing": false,
+            "rawChars": 1099,
+            "injectedChars": 1099,
+            "truncated": false
+          },
+          {
+            "name": "HEARTBEAT.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/HEARTBEAT.md",
+            "missing": false,
+            "rawChars": 243,
+            "injectedChars": 243,
+            "truncated": false
+          },
+          {
+            "name": "MEMORY.md",
+            "path": "/Users/macroma/.openclaw/workspace-bartis/MEMORY.md",
+            "missing": false,
+            "rawChars": 596,
+            "injectedChars": 596,
+            "truncated": false
+          }
+        ],
+        "skills": {
+          "promptChars": 5005,
+          "hash": "1769778401dacb20dcdc3410f707b04ea9e5596b6ff806e1babb00dbf2596dd6",
+          "entries": [
+            {
+              "name": "browser-automation",
+              "blockChars": 371
+            },
+            {
+              "name": "canvas",
+              "blockChars": 310
+            },
+            {
+              "name": "diagram-maker",
+              "blockChars": 313
+            },
+            {
+              "name": "healthcheck",
+              "blockChars": 325
+            },
+            {
+              "name": "meme-maker",
+              "blockChars": 298
+            },
+            {
+              "name": "node-connect",
+              "blockChars": 328
+            },
+            {
+              "name": "node-inspect-debugger",
+              "blockChars": 324
+            },
+            {
+              "name": "notion",
+              "blockChars": 319
+            },
+            {
+              "name": "python-debugpy",
+              "blockChars": 312
+            },
+            {
+              "name": "skill-creator",
+              "blockChars": 306
+            },
+            {
+              "name": "spike",
+              "blockChars": 298
+            },
+            {
+              "name": "taskflow",
+              "blockChars": 328
+            },
+            {
+              "name": "taskflow-inbox-triage",
+              "blockChars": 338
+            },
+            {
+              "name": "weather",
+              "blockChars": 336
+            }
+          ]
+        },
+        "tools": {
+          "listChars": 0,
+          "schemaChars": 0,
+          "entries": []
+        },
+        "currentTurn": {
+          "promptChars": 34,
+          "runtimeContextChars": 0
+        }
+      },
+      "finalPromptText": "¿Qué opinas del conflicto central?",
+      "finalAssistantVisibleText": "Para",
+      "finalAssistantRawText": "Para",
+      "replayInvalid": true,
+      "livenessState": "abandoned",
+      "error": {
+        "kind": "incomplete_turn",
+        "message": "Agent couldn't generate a response.",
+        "fallbackSafe": true,
+        "terminalPresentation": false
+      }
+    }
+  }
+}

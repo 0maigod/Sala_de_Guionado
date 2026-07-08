@@ -1,0 +1,129 @@
+{
+  "runId": "364cd3fd-e6a5-4ea1-bca9-82b26fdada03",
+  "status": "ok",
+  "summary": "completed",
+  "result": {
+    "payloads": [
+      {
+        "text": "Hola. He recibido tus instrucciones y estoy listo para actuar como Dramaturgo Especialista. Quedo a la espera del fragmento o escena para iniciar el análisis de las dinámicas teatrales, conflictos y estructura narrativa bajo las restricciones establecidas.",
+        "mediaUrl": null
+      }
+    ],
+    "meta": {
+      "durationMs": 27097,
+      "agentMeta": {
+        "sessionId": "e463895e-aaa5-4ad1-ae6f-7a23f7bbdc8f",
+        "sessionFile": "/Users/macroma/.openclaw/agents/bartis/sessions/e463895e-aaa5-4ad1-ae6f-7a23f7bbdc8f.jsonl",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "contextTokens": 128000,
+        "agentHarnessId": "openclaw",
+        "usage": {
+          "input": 2626,
+          "output": 50,
+          "total": 2676
+        },
+        "lastCallUsage": {
+          "input": 2626,
+          "output": 50,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 2676
+        },
+        "promptTokens": 2626,
+        "contextBudgetStatus": {
+          "schemaVersion": 1,
+          "source": "pre-prompt-estimate",
+          "updatedAt": 1783014839331,
+          "provider": "ollama",
+          "model": "gemma4:12b",
+          "route": "fits",
+          "shouldCompact": false,
+          "estimatedPromptTokens": 3180,
+          "contextTokenBudget": 128000,
+          "promptBudgetBeforeReserve": 108000,
+          "reserveTokens": 20000,
+          "effectiveReserveTokens": 20000,
+          "remainingPromptBudgetTokens": 104820,
+          "overflowTokens": 0,
+          "toolResultReducibleChars": 0,
+          "messageCount": 0,
+          "unwindowedMessageCount": 0,
+          "sessionId": "e463895e-aaa5-4ad1-ae6f-7a23f7bbdc8f"
+        }
+      },
+      "aborted": false,
+      "systemPromptReport": {
+        "source": "run",
+        "generatedAt": 1783014839319,
+        "sessionId": "e463895e-aaa5-4ad1-ae6f-7a23f7bbdc8f",
+        "sessionKey": "agent:bartis:pilot_a",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "workspaceDir": "/Users/macroma/.openclaw/workspace/bartis",
+        "bootstrapMaxChars": 20000,
+        "bootstrapTotalMaxChars": 60000,
+        "bootstrapTruncation": {
+          "warningMode": "always",
+          "warningShown": false,
+          "truncatedFiles": 0,
+          "nearLimitFiles": 0,
+          "totalNearLimit": false
+        },
+        "sandbox": {
+          "mode": "off",
+          "sandboxed": false
+        },
+        "systemPrompt": {
+          "chars": 9866,
+          "hash": "a8f51a253bbd073ac7c1d58e148a2f33eb1745aae6f088e3933068736d98ef8c",
+          "projectContextChars": 0,
+          "nonProjectContextChars": 9866
+        },
+        "injectedWorkspaceFiles": [],
+        "skills": {
+          "promptChars": 0,
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "entries": []
+        },
+        "tools": {
+          "listChars": 0,
+          "schemaChars": 0,
+          "entries": []
+        },
+        "currentTurn": {
+          "promptChars": 605,
+          "runtimeContextChars": 0
+        }
+      },
+      "finalPromptText": "Rol: Dramaturgo Especialista.\nTarea Principal: Analizar el conflicto central, los objetivos de los personajes, los obstáculos presentes, la progresión dramática y la estructura narrativa de la escena o fragmento proporcionado.\nObjetivo del Output: Producir perspectivas analíticas objetivas y estructuradas sobre las dinámicas teatrales y dramáticas.\nRestricciones Absolutas:\n1. NO escribas ni reescribas la escena final.\n2. NO modifiques el canon ni propongas cambios directos al proyecto.\n3. Responde únicamente con tu análisis basado estrictamente en el texto proveído.\n\n\nResponde mínimamente: Di hola.",
+      "finalAssistantVisibleText": "Hola. He recibido tus instrucciones y estoy listo para actuar como Dramaturgo Especialista. Quedo a la espera del fragmento o escena para iniciar el análisis de las dinámicas teatrales, conflictos y estructura narrativa bajo las restricciones establecidas.",
+      "finalAssistantRawText": "Hola. He recibido tus instrucciones y estoy listo para actuar como Dramaturgo Especialista. Quedo a la espera del fragmento o escena para iniciar el análisis de las dinámicas teatrales, conflictos y estructura narrativa bajo las restricciones establecidas.",
+      "replayInvalid": false,
+      "livenessState": "working",
+      "stopReason": "stop",
+      "executionTrace": {
+        "winnerProvider": "ollama",
+        "winnerModel": "gemma4:12b",
+        "attempts": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "result": "success",
+            "stage": "assistant"
+          }
+        ],
+        "fallbackUsed": false,
+        "runner": "embedded"
+      },
+      "requestShaping": {
+        "authMode": "auth-profile",
+        "thinking": "off"
+      },
+      "completion": {
+        "stopReason": "stop",
+        "finishReason": "stop"
+      }
+    }
+  }
+}

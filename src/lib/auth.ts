@@ -1,7 +1,8 @@
 import { cookies, headers } from 'next/headers';
 import * as jose from 'jose';
 import { db } from '@/db';
-import { authIdentities, projectMembers } from '@/db/schema';
+import { authIdentities } from '@/db/schema/auth';
+import { projectMembers } from '@/db/schema/core';
 import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 

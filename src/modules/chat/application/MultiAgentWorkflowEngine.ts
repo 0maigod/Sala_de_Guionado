@@ -9,7 +9,7 @@ import { GenerateImpactReportUseCase } from '../../impact/application/GenerateIm
 import { GenerateProposalOperationsUseCase } from '../../impact/application/GenerateProposalOperationsUseCase';
 import { EvaluateProposalQualityUseCase } from '../../impact/application/EvaluateProposalQualityUseCase';
 import { db } from '@/db';
-import { changeRequests, impactReports, impactItems } from '@/db/schema';
+import { changeRequests, impactReports, impactItems, agentRuns } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
 import { RunIsolatedSpecialistsUseCase } from '../../ai/application/RunIsolatedSpecialistsUseCase';
@@ -35,6 +35,26 @@ export class MultiAgentWorkflowEngine {
       
       let systemPrompt = 'Eres un showrunner y asistente creativo en una sala de guionistas virtual. Responde de manera concisa y colaborativa a las ideas del usuario.';
       
+      let finalInput = content;
+      let sessionKey = `agent:${targetAgentId}:chat-${context.threadId || context.projectId}`;
+      let explorationContextLog: any = null;
+
+      let interactionMode = context.explorationContextData?.interactionMode;
+
+      if (context.explorationContextData) {
+        if (interactionMode === 'propose') {
+           systemPrompt += `\n\nEl usuario te está pidiendo que propongas directamente una respuesta para la sección "${context.explorationContextData.activeQuestionKey}". Tu respuesta completa será considerada como un artefacto estructurado (field_candidate).`;
+        } else if (interactionMode === 'collaborate') {
+           systemPrompt += `\n\nEl usuario quiere pensar juntos la sección "${context.explorationContextData.activeQuestionKey}". Conversa con él. Si en algún momento llegan a una conclusión o quieres proponer una versión final para el campo, envuélvela en etiquetas <field_candidate>Tu texto final propuesto</field_candidate>.`;
+        }
+        
+        // Enviar como datos delimitados en el input del usuario en lugar del system prompt
+        finalInput = `${context.explorationContextData.formattedContext}\n\n=== NUEVA SOLICITUD ===\n${content}`;
+        // Si hay una sesión activa, el sessionKey usa la sesión de exploración
+        sessionKey = `agent:${targetAgentId}:explore-${context.explorationContextData.sessionId}`;
+        explorationContextLog = context.explorationContextData;
+      }
+      
       const { OpenClawAgentExecutor } = require('../../ai/infrastructure/OpenClawAgentExecutor');
       const executor = new OpenClawAgentExecutor();
       try {
@@ -42,16 +62,68 @@ export class MultiAgentWorkflowEngine {
 
         const res = await executor.execute({
           agentId: targetAgentId,
-          sessionKey: `agent:${targetAgentId}:chat-${context.threadId || context.projectId}`,
-          input: content,
+          sessionKey: sessionKey,
+          input: finalInput,
+          systemPrompt,
           timeoutMs: 120000,
           signal
+        });
+
+        // Insert into agent_runs for traceability
+        await db.insert(agentRuns).values({
+          projectId: context.projectId,
+          taskType: 'exploration_chat',
+          profile: targetAgentId,
+          orchestrator: 'OpenClaw',
+          provider: res.provider || 'unknown',
+          model: res.model || 'unknown',
+          promptVersion: 'v1',
+          schemaVersion: '1.0',
+          explorationSessionId: explorationContextLog?.sessionId,
+          questionKey: null, // Since this is a general chat turn, we might not have the active question key. 
+          contextBuilderVersion: 'v1',
+          contextHash: explorationContextLog?.contextHash || context.contextHash,
+          answerVersionIds: explorationContextLog?.answerVersionIds || [],
+          referenceIds: explorationContextLog?.referenceIds || [],
+          requestPayload: { input: finalInput, systemPrompt },
+          rawResponse: res.rawOutput,
+          validationStatus: 'success',
+          durationMs: res.durationMs || 0,
         });
 
         if (signal?.aborted) throw new Error('Aborted');
 
         if (res.rawOutput) {
-          yield { type: 'text.delta', text: res.rawOutput };
+          // Check for <field_candidate> tags
+          const match = res.rawOutput.match(/<field_candidate>([\s\S]*?)<\/field_candidate>/);
+          const candidateContent = match ? match[1].trim() : (interactionMode === 'propose' ? res.rawOutput.trim() : null);
+
+          // We output the text Delta without the tags for the UI if tags exist, or just the raw output
+          let cleanOutput = res.rawOutput;
+          if (match) {
+            cleanOutput = cleanOutput.replace(/<field_candidate>[\s\S]*?<\/field_candidate>/g, '').trim();
+            if (!cleanOutput) {
+               cleanOutput = "Aquí tienes una propuesta:"; // Fallback if the model only returned the tags
+            }
+          }
+
+          yield { type: 'text.delta', text: cleanOutput };
+
+          if (candidateContent && explorationContextLog?.activeQuestionKey) {
+            yield {
+              type: 'artifact.created',
+              artifactType: 'field_candidate',
+              artifactId: `candidate-${Date.now()}`,
+              payload: {
+                questionKey: explorationContextLog.activeQuestionKey,
+                content: candidateContent,
+                agentId: targetAgentId,
+                isPremature: explorationContextLog.activeQuestionState?.isPremature || false,
+                missingPrerequisites: explorationContextLog.activeQuestionState?.missingPrerequisites || [],
+                provenance: 'vonclo'
+              }
+            };
+          }
         } else {
           yield { type: 'text.delta', text: 'Entendido. ¿En qué más puedo ayudarte respecto a la historia?' };
         }

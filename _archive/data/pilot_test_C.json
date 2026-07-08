@@ -1,0 +1,129 @@
+{
+  "runId": "0c276cee-edec-4488-a1bf-ae33580b9c3d",
+  "status": "ok",
+  "summary": "completed",
+  "result": {
+    "payloads": [
+      {
+        "text": "Para proceder con el análisis de la **Escena 3** bajo las directrices del \"Dramaturgo Especialista\", por favor proporciona el texto o fragmento correspondiente a dicha escena.\n\nUna vez que proporciones el contenido, realizaré el análisis estructurado sobre:\n1.  **Conflicto Central:** El motor de la acción en esta fase específica.\n2.  **Objetivos de los Personajes:** Qué busca cada actor y qué está dispuesto a sacrificar.\n3.  **Obstáculos:** Las barreras (internas o externas) que impiden el cumplimiento de esos objetivos.\n4.  **Progresión Dramática:** Cómo evoluciona la tensión desde el inicio hasta el fin del fragmento.\n5.  **Estructura Narrativa:** El lugar que ocupa esta escena en el arco global y su función técnica (incitación, complicación, clímax, etc.).\n\n*Quedo a la espera del texto de la Escena 3 para iniciar el análisis.*",
+        "mediaUrl": null
+      }
+    ],
+    "meta": {
+      "durationMs": 22272,
+      "agentMeta": {
+        "sessionId": "83117059-55e2-499d-8c88-02b74b7a3848",
+        "sessionFile": "/Users/macroma/.openclaw/agents/bartis/sessions/83117059-55e2-499d-8c88-02b74b7a3848.jsonl",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "contextTokens": 128000,
+        "agentHarnessId": "openclaw",
+        "usage": {
+          "input": 2636,
+          "output": 213,
+          "total": 2849
+        },
+        "lastCallUsage": {
+          "input": 2636,
+          "output": 213,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 2849
+        },
+        "promptTokens": 2636,
+        "contextBudgetStatus": {
+          "schemaVersion": 1,
+          "source": "pre-prompt-estimate",
+          "updatedAt": 1783015226047,
+          "provider": "ollama",
+          "model": "gemma4:12b",
+          "route": "fits",
+          "shouldCompact": false,
+          "estimatedPromptTokens": 3183,
+          "contextTokenBudget": 128000,
+          "promptBudgetBeforeReserve": 108000,
+          "reserveTokens": 20000,
+          "effectiveReserveTokens": 20000,
+          "remainingPromptBudgetTokens": 104817,
+          "overflowTokens": 0,
+          "toolResultReducibleChars": 0,
+          "messageCount": 0,
+          "unwindowedMessageCount": 0,
+          "sessionId": "83117059-55e2-499d-8c88-02b74b7a3848"
+        }
+      },
+      "aborted": false,
+      "systemPromptReport": {
+        "source": "run",
+        "generatedAt": 1783015226036,
+        "sessionId": "83117059-55e2-499d-8c88-02b74b7a3848",
+        "sessionKey": "agent:bartis:pilot_c_retry",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "workspaceDir": "/Users/macroma/.openclaw/workspace/bartis",
+        "bootstrapMaxChars": 20000,
+        "bootstrapTotalMaxChars": 60000,
+        "bootstrapTruncation": {
+          "warningMode": "always",
+          "warningShown": false,
+          "truncatedFiles": 0,
+          "nearLimitFiles": 0,
+          "totalNearLimit": false
+        },
+        "sandbox": {
+          "mode": "off",
+          "sandboxed": false
+        },
+        "systemPrompt": {
+          "chars": 9872,
+          "hash": "2c50ceff6e1963cdcf38c99e72fc047a48129f0b22b753bfc0c30a45e40dc94e",
+          "projectContextChars": 0,
+          "nonProjectContextChars": 9872
+        },
+        "injectedWorkspaceFiles": [],
+        "skills": {
+          "promptChars": 0,
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "entries": []
+        },
+        "tools": {
+          "listChars": 0,
+          "schemaChars": 0,
+          "entries": []
+        },
+        "currentTurn": {
+          "promptChars": 610,
+          "runtimeContextChars": 0
+        }
+      },
+      "finalPromptText": "Rol: Dramaturgo Especialista.\nTarea Principal: Analizar el conflicto central, los objetivos de los personajes, los obstáculos presentes, la progresión dramática y la estructura narrativa de la escena o fragmento proporcionado.\nObjetivo del Output: Producir perspectivas analíticas objetivas y estructuradas sobre las dinámicas teatrales y dramáticas.\nRestricciones Absolutas:\n1. NO escribas ni reescribas la escena final.\n2. NO modifiques el canon ni propongas cambios directos al proyecto.\n3. Responde únicamente con tu análisis basado estrictamente en el texto proveído.\n\n\nAnaliza la escena 3 según el canon.",
+      "finalAssistantVisibleText": "Para proceder con el análisis de la **Escena 3** bajo las directrices del \"Dramaturgo Especialista\", por favor proporciona el texto o fragmento correspondiente a dicha escena.\n\nUna vez que proporciones el contenido, realizaré el análisis estructurado sobre:\n1.  **Conflicto Central:** El motor de la acción en esta fase específica.\n2.  **Objetivos de los Personajes:** Qué busca cada actor y qué está dispuesto a sacrificar.\n3.  **Obstáculos:** Las barreras (internas o externas) que impiden el cumplimiento de esos objetivos.\n4.  **Progresión Dramática:** Cómo evoluciona la tensión desde el inicio hasta el fin del fragmento.\n5.  **Estructura Narrativa:** El lugar que ocupa esta escena en el arco global y su función técnica (incitación, complicación, clímax, etc.).\n\n*Quedo a la espera del texto de la Escena 3 para iniciar el análisis.*",
+      "finalAssistantRawText": "Para proceder con el análisis de la **Escena 3** bajo las directrices del \"Dramaturgo Especialista\", por favor proporciona el texto o fragmento correspondiente a dicha escena.\n\nUna vez que proporciones el contenido, realizaré el análisis estructurado sobre:\n1.  **Conflicto Central:** El motor de la acción en esta fase específica.\n2.  **Objetivos de los Personajes:** Qué busca cada actor y qué está dispuesto a sacrificar.\n3.  **Obstáculos:** Las barreras (internas o externas) que impiden el cumplimiento de esos objetivos.\n4.  **Progresión Dramática:** Cómo evoluciona la tensión desde el inicio hasta el fin del fragmento.\n5.  **Estructura Narrativa:** El lugar que ocupa esta escena en el arco global y su función técnica (incitación, complicación, clímax, etc.).\n\n*Quedo a la espera del texto de la Escena 3 para iniciar el análisis.*",
+      "replayInvalid": false,
+      "livenessState": "working",
+      "stopReason": "stop",
+      "executionTrace": {
+        "winnerProvider": "ollama",
+        "winnerModel": "gemma4:12b",
+        "attempts": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "result": "success",
+            "stage": "assistant"
+          }
+        ],
+        "fallbackUsed": false,
+        "runner": "embedded"
+      },
+      "requestShaping": {
+        "authMode": "auth-profile",
+        "thinking": "off"
+      },
+      "completion": {
+        "stopReason": "stop",
+        "finishReason": "stop"
+      }
+    }
+  }
+}

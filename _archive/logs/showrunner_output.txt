@@ -1,0 +1,73 @@
+--- Setting up DB for Test ---
+--- DB Setup Complete ---
+Project ID: 8f70de01-65e1-45e9-9141-739283924437
+Base Revision ID: 76998847-63f6-4dab-be3e-220f3d38c4d9
+
+--- Starting Orchestration Test ---
+{"type":"perspective_session_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","workflowRunId":"cc047245-212f-436d-b3a5-4db958406205","timestamp":"2026-07-02T20:25:28.547Z","status":"running"}
+{"type":"perspective_session_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","workflowRunId":"cc047245-212f-436d-b3a5-4db958406205","timestamp":"2026-07-02T20:25:28.547Z","status":"running"}
+{"type":"specialist_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"c840fb36-6ac8-4c5f-a850-90d83fa6c401","externalAgentId":"bartis","timestamp":"2026-07-02T20:25:28.550Z","status":"running"}
+{"type":"specialist_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"c840fb36-6ac8-4c5f-a850-90d83fa6c401","externalAgentId":"bartis","timestamp":"2026-07-02T20:25:28.550Z","status":"running"}
+{"type":"specialist_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","agentRunId":"e095f4c6-751c-4eea-8c63-240bb0030bb3","assignmentId":"c840fb36-6ac8-4c5f-a850-90d83fa6c401","externalAgentId":"bartis","timestamp":"2026-07-02T20:26:24.926Z","status":"completed"}
+{"type":"specialist_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","agentRunId":"e095f4c6-751c-4eea-8c63-240bb0030bb3","assignmentId":"c840fb36-6ac8-4c5f-a850-90d83fa6c401","externalAgentId":"bartis","timestamp":"2026-07-02T20:26:24.926Z","status":"completed"}
+{"type":"specialist_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"ac5c2560-0118-4ebd-a0fc-c663ac838656","externalAgentId":"conti","timestamp":"2026-07-02T20:26:24.932Z","status":"running"}
+{"type":"specialist_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"ac5c2560-0118-4ebd-a0fc-c663ac838656","externalAgentId":"conti","timestamp":"2026-07-02T20:26:24.932Z","status":"running"}
+{"type":"specialist_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","agentRunId":"96f49333-2b3c-477c-a3d8-a8b1c48896fb","assignmentId":"ac5c2560-0118-4ebd-a0fc-c663ac838656","externalAgentId":"conti","timestamp":"2026-07-02T20:27:26.452Z","status":"completed"}
+{"type":"specialist_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","agentRunId":"96f49333-2b3c-477c-a3d8-a8b1c48896fb","assignmentId":"ac5c2560-0118-4ebd-a0fc-c663ac838656","externalAgentId":"conti","timestamp":"2026-07-02T20:27:26.452Z","status":"completed"}
+{"type":"specialists_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.460Z","status":"success"}
+{"type":"specialists_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.460Z","status":"success"}
+{"type":"consolidation_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.464Z","status":"running"}
+{"type":"consolidation_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.464Z","status":"running"}
+{"type":"consolidation_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.472Z","status":"completed","details":{"algorithmVersion":"1.0.0"}}
+{"type":"consolidation_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.472Z","status":"completed","details":{"algorithmVersion":"1.0.0"}}
+
+--- Specialists Result ---
+Session Status: completed
+
+--- Running Showrunner ---
+{"type":"showrunner_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"06cb84cc-396b-4ec0-9254-4542cfd0fe33","externalAgentId":"vonclo","timestamp":"2026-07-02T20:27:26.488Z","status":"running"}
+{"type":"showrunner_started","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","assignmentId":"06cb84cc-396b-4ec0-9254-4542cfd0fe33","externalAgentId":"vonclo","timestamp":"2026-07-02T20:27:26.488Z","status":"running"}
+--- [MOCK] Intercepted VONCLO execution for test ---
+{"type":"showrunner_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.511Z","status":"completed"}
+{"type":"showrunner_completed","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.511Z","status":"completed"}
+{"type":"proposal_compiling","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.515Z","status":"running"}
+{"type":"proposal_compiling","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.515Z","status":"running"}
+{"type":"proposal_ready","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.540Z","status":"completed","details":{"proposalId":"ea4025fd-2c82-4dfa-b006-fecbb66483d4"}}
+{"type":"proposal_ready","perspectiveSessionId":"74fe1eca-87c1-4d87-871b-6861d2805904","projectId":"8f70de01-65e1-45e9-9141-739283924437","userId":"60c294bd-fffe-4125-af26-ed6840590392","timestamp":"2026-07-02T20:27:26.540Z","status":"completed","details":{"proposalId":"ea4025fd-2c82-4dfa-b006-fecbb66483d4"}}
+
+--- Showrunner Output ---
+{
+  "editorialDecision": "Reescribir la escena integrando el mensaje instantáneo como motor de la traición y eliminando el anacronismo.",
+  "rationale": "Ambos especialistas tienen razón. BARTIS identifica correctamente el pico dramático, pero CONTI señala la imposibilidad tecnológica.",
+  "dispositions": [
+    {
+      "perspectiveId": "af2a9bb0-0bfe-4b29-b2d5-e0e2054d6fcf",
+      "status": "adopted",
+      "reason": "El núcleo dramático de la traición fraternal es esencial."
+    },
+    {
+      "perspectiveId": "9a0530db-6922-4600-bc6e-23ce37f1f682",
+      "status": "adopted",
+      "reason": "Se debe corregir el anacronismo del teléfono."
+    }
+  ],
+  "preservedTensions": [],
+  "humanQuestions": [],
+  "narrativeArtifact": {
+    "artifactType": "scene",
+    "title": "ESC-004 Reescrita",
+    "targetReference": "ESC-004",
+    "content": "Juan encontró la nota mecanografiada sobre el escritorio. La leyó dos veces antes de escuchar el estruendo. El helicóptero descendía sobre la azotea, no en el callejón."
+  },
+  "proposedChanges": [
+    {
+      "targetType": "scene",
+      "targetReference": "ESC-004",
+      "action": "rewrite scene",
+      "intention": "Cambiar WhatsApp por nota escrita y el aterrizaje a la azotea.",
+      "rationale": "Resolución de anacronismo e inverosimilitud espacial."
+    }
+  ]
+}
+
+Generated Proposal ID: ea4025fd-2c82-4dfa-b006-fecbb66483d4

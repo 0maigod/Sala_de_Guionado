@@ -9,7 +9,7 @@ import { AuthenticatedUser } from '@/lib/auth';
 type Project = {
   id: string;
   name: string | null;
-  updatedAt: Date;
+  createdAt: Date;
 };
 
 export default function GlobalShell({
@@ -21,10 +21,11 @@ export default function GlobalShell({
 }) {
   const router = useRouter();
   const params = useParams();
-  const currentProjectId = params?.projectId as string | undefined;
+  const currentProjectId = (params?.id || params?.projectId) as string | undefined;
   
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAvatarOpen, setIsAvatarOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   const activeProject = projects.find(p => p.id === currentProjectId);
 
@@ -45,6 +46,32 @@ export default function GlobalShell({
     setIsDropdownOpen(false);
     // Explicit URLs for stages (Req 12: Definir /projects/:projectId/story-plan como resumen o router y usar URLs explícitas)
     router.push(`/projects/${projectId}/story-plan`);
+  };
+
+  const handleCreate = async () => {
+    const projectName = prompt('Nombre del nuevo proyecto:', 'Nuevo Proyecto');
+    if (!projectName) {
+      setIsDropdownOpen(false);
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: projectName }),
+      });
+      if (res.ok) {
+        const project = await res.json();
+        setIsDropdownOpen(false);
+        router.push(`/projects/${project.id}/story-plan`);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   return (
@@ -89,10 +116,11 @@ export default function GlobalShell({
             <div className="p-2 border-t border-[var(--border-primary)]">
               <button 
                 className="w-full flex items-center gap-2 px-2 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors rounded-md hover:bg-[var(--bg-hover)]"
-                onClick={() => { setIsDropdownOpen(false); /* Create project handler */ }}
+                onClick={handleCreate}
+                disabled={isCreating}
               >
                 <Plus size={16} />
-                Crear nuevo proyecto
+                {isCreating ? 'Creando...' : 'Crear nuevo proyecto'}
               </button>
             </div>
           </div>

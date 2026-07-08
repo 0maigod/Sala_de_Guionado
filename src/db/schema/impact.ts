@@ -20,7 +20,7 @@ export const changeRequests = pgTable('change_requests', {
 export const agentRuns = pgTable('agent_runs', {
   id: uuid('id').primaryKey().defaultRandom(),
   projectId: uuid('project_id').notNull(),
-  changeRequestId: uuid('change_request_id').notNull(),
+  changeRequestId: uuid('change_request_id'),
   taskType: varchar('task_type', { length: 50 }).notNull(),
   profile: varchar('profile', { length: 50 }).notNull(),
   orchestrator: varchar('orchestrator', { length: 50 }).notNull(),
@@ -28,18 +28,25 @@ export const agentRuns = pgTable('agent_runs', {
   model: varchar('model', { length: 100 }).notNull(), // This is the effective model
   
   // Tracking & Governance
-  baseRevisionId: uuid('base_revision_id').notNull(),
+  baseRevisionId: uuid('base_revision_id'),
   contextHash: varchar('context_hash', { length: 64 }),
   modelProfile: varchar('model_profile', { length: 50 }),
   promptVersion: varchar('prompt_version', { length: 50 }).notNull(),
   schemaVersion: varchar('schema_version', { length: 50 }).notNull(),
   
   // Brief Tracking
-  executionBriefId: uuid('execution_brief_id').notNull(),
-  executionBriefVersion: integer('execution_brief_version').notNull(),
-  executionBriefHash: varchar('execution_brief_hash', { length: 64 }).notNull(),
-  executionBriefSnapshotJson: jsonb('execution_brief_snapshot_json').notNull(),
-  inputSnapshotHash: varchar('input_snapshot_hash', { length: 64 }).notNull(),
+  executionBriefId: uuid('execution_brief_id'),
+  executionBriefVersion: integer('execution_brief_version'),
+  executionBriefHash: varchar('execution_brief_hash', { length: 64 }),
+  executionBriefSnapshotJson: jsonb('execution_brief_snapshot_json'),
+  inputSnapshotHash: varchar('input_snapshot_hash', { length: 64 }),
+
+  // Exploration Tracking (Story Plan PR 3)
+  explorationSessionId: uuid('exploration_session_id'),
+  questionKey: varchar('question_key', { length: 100 }),
+  contextBuilderVersion: varchar('context_builder_version', { length: 50 }),
+  answerVersionIds: jsonb('answer_version_ids'),
+  referenceIds: jsonb('reference_ids'),
 
   fallbackUsed: boolean('fallback_used').notNull().default(false),
   fallbackReason: varchar('fallback_reason', { length: 255 }),

@@ -16,13 +16,14 @@ export class TestExternalAgentCompatibilityUseCase {
     try {
       const result = await executor.execute({
         agentId: conn.externalAgentId,
+        sessionKey: `test-${Date.now()}`,
         input: 'Test ping for compatibility. Reply with {"status": "ok"}',
         timeoutMs: 15000
       });
 
       let status = 'compatible';
       try {
-        const json = JSON.parse(result.rawResponse);
+        const json = JSON.parse(result.rawOutput);
         if (!json || typeof json !== 'object') {
            status = 'invalid_output';
         }

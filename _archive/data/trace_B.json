@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "capability": "model.run",
+  "transport": "gateway",
+  "provider": "ollama",
+  "model": "gemma4:12b",
+  "attempts": [],
+  "outputs": [
+    {
+      "text": "¡Hola! ¿En qué puedo ayudarte hoy?",
+      "mediaUrl": null
+    }
+  ]
+}

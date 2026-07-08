@@ -44,6 +44,7 @@ export class ApplicationMultiAgentCoordinator {
       try {
         const result = await this.executor.execute({
           agentId: agentDef.externalAgentId,
+          sessionKey: `dummy-session-${Date.now()}`,
           input: `System Instructions: ${agentDef.systemPrompt}\n\nUser Input: ${agentDef.userPrompt}`,
           timeoutMs: 60000
         });
@@ -53,7 +54,7 @@ export class ApplicationMultiAgentCoordinator {
         let errorCode;
         
         try {
-          normalizedResponse = JSON.parse(result.rawResponse);
+          normalizedResponse = JSON.parse(result.rawOutput);
           validationStatus = 'success';
         } catch (e) {
           validationStatus = 'error';
@@ -80,19 +81,24 @@ export class ApplicationMultiAgentCoordinator {
           baseRevisionId: commonProps.baseRevisionId,
           contextHash,
           modelProfile: 'openclaw-specialist',
-          promptVersion: '1.0',
-          schemaVersion: '1.0',
+          promptVersion: commonProps.promptVersion || 'v1',
+          schemaVersion: commonProps.schemaVersion || 'v1',
+          executionBriefId: commonProps.executionBriefId || '00000000-0000-0000-0000-000000000000',
+          executionBriefVersion: commonProps.executionBriefVersion || 1,
+          executionBriefHash: commonProps.executionBriefHash || 'dummy-hash',
+          executionBriefSnapshotJson: commonProps.executionBriefSnapshotJson || {},
+          inputSnapshotHash: commonProps.inputSnapshotHash || 'dummy-input-hash',
           fallbackUsed,
           fallbackReason,
           attemptNumber: attempt,
-          requestPayload: { systemPrompt: agentDef.systemPrompt, userPrompt: agentDef.userPrompt },
-          rawResponse: result.rawResponse,
+          requestPayload: { input: agentDef.userPrompt },
+          rawResponse: result.rawOutput,
           normalizedResponse,
           validationStatus,
           durationMs: result.durationMs,
         }).returning();
 
-        return { rawResponse: result.rawResponse, normalizedResponse, validationStatus, agentRunId: run.id };
+        return { rawOutput: result.rawOutput, normalizedResponse, validationStatus, agentRunId: run.id };
 
       } catch (error: any) {
         if (attempt === 1) {
@@ -113,14 +119,18 @@ export class ApplicationMultiAgentCoordinator {
             baseRevisionId: commonProps.baseRevisionId,
             contextHash,
             modelProfile: 'openclaw-specialist',
-            promptVersion: '1.0',
-            schemaVersion: '1.0',
+            promptVersion: commonProps.promptVersion || 'v1',
+            schemaVersion: commonProps.schemaVersion || 'v1',
+            executionBriefId: commonProps.executionBriefId || '00000000-0000-0000-0000-000000000000',
+            executionBriefVersion: commonProps.executionBriefVersion || 1,
+            executionBriefHash: commonProps.executionBriefHash || 'dummy-hash',
+            executionBriefSnapshotJson: commonProps.executionBriefSnapshotJson || {},
+            inputSnapshotHash: commonProps.inputSnapshotHash || 'dummy-input-hash',
             fallbackUsed,
             fallbackReason,
             attemptNumber: attempt,
-            requestPayload: { systemPrompt: agentDef.systemPrompt, userPrompt: agentDef.userPrompt },
-            rawResponse: '',
-            normalizedResponse: null,
+            requestPayload: { input: agentDef.userPrompt },
+            rawResponse: JSON.stringify({ error: errorMsg }),
             validationStatus: 'error',
             durationMs: 0,
             errorCode: errorMsg.substring(0, 50),

@@ -5,7 +5,7 @@ export type ChatStreamEvent =
   | { type: 'agent.failed'; profile: string; error: string; }
   | { type: 'analysis.progress'; message: string; }
   | { type: 'text.delta'; text: string; }
-  | { type: 'artifact.created'; artifactType: 'change_request' | 'impact_report' | 'change_proposal' | 'proposal_evaluation'; artifactId: string; }
+  | { type: 'artifact.created'; artifactType: 'change_request' | 'impact_report' | 'change_proposal' | 'proposal_evaluation' | 'field_candidate'; artifactId: string; payload?: any; }
   | { type: 'warning'; message: string; }
   | { type: 'turn.completed'; turnId: string; }
   | { type: 'turn.cancelled'; turnId: string; }

@@ -1,0 +1,75 @@
+--- Setting up DB for Test ---
+--- DB Setup Complete ---
+Project ID: f594c568-3a6d-438c-a394-724f9d0d382a
+Base Revision ID: 33fcf1d9-fd99-46a1-93f2-2f1be6fb7ab4
+
+--- Starting Orchestration Test ---
+{"type":"perspective_session_started","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","timestamp":"2026-07-02T19:45:43.863Z","status":"running"}
+{"type":"specialist_started","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","assignmentId":"c32161c8-72c7-4f71-96dd-4e02414df8be","externalAgentId":"bartis","timestamp":"2026-07-02T19:45:43.867Z","status":"running"}
+{"type":"specialist_completed","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","agentRunId":"dfad90b5-f3c4-48d4-a148-c32762641008","assignmentId":"c32161c8-72c7-4f71-96dd-4e02414df8be","externalAgentId":"bartis","timestamp":"2026-07-02T19:46:55.481Z","status":"completed"}
+{"type":"specialist_started","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","assignmentId":"4c68a8c9-6a26-4456-b685-d919880e36e5","externalAgentId":"conti","timestamp":"2026-07-02T19:46:55.489Z","status":"running"}
+{"type":"specialist_completed","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","agentRunId":"ddd7313b-d14e-43e4-bd23-df48a233a95b","assignmentId":"4c68a8c9-6a26-4456-b685-d919880e36e5","externalAgentId":"conti","timestamp":"2026-07-02T19:47:55.975Z","status":"completed"}
+{"type":"specialists_completed","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","timestamp":"2026-07-02T19:47:55.981Z","status":"success"}
+{"type":"consolidation_started","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","timestamp":"2026-07-02T19:47:55.984Z","status":"running"}
+{"type":"consolidation_completed","perspectiveSessionId":"55ce7b89-8e64-4419-b57d-b40509425cec","projectId":"f594c568-3a6d-438c-a394-724f9d0d382a","userId":"2c823560-6d2b-4cb9-98de-3c77dc1584a5","timestamp":"2026-07-02T19:47:55.993Z","status":"completed","details":{"algorithmVersion":"1.0.0"}}
+
+--- Test Result ---
+Session Status: completed
+
+Mechanical Bundle: {
+  "perspectiveSessionId": "55ce7b89-8e64-4419-b57d-b40509425cec",
+  "baseRevisionId": "33fcf1d9-fd99-46a1-93f2-2f1be6fb7ab4",
+  "perspectives": [
+    {
+      "perspectiveId": "614514cb-2d81-4e78-b945-6e4bc1569f13",
+      "agentId": "bartis",
+      "discipline": "Dramaturgo especialista de la sala",
+      "summary": "Una escena de alta tensión ambientada en 1985 donde el protagonista descubre una traición fraternal tras recibir un mensaje instantáneo y es rescatado por un helicóptero en un espacio confinado."
+    },
+    {
+      "perspectiveId": "831dfde3-7ea8-4887-bf4b-053d09735971",
+      "agentId": "conti",
+      "discipline": "Especialista en Continuidad y Coherencia Lógica",
+      "summary": "La escena presenta anacronismos tecnológicos críticos y fallos de lógica física/espacial graves."
+    }
+  ],
+  "thematicGroups": [
+    {
+      "reference": "contextotemporal1985",
+      "perspectives": [
+        "614514cb-2d81-4e78-b945-6e4bc1569f13"
+      ]
+    },
+    {
+      "reference": "esc004",
+      "perspectives": [
+        "614514cb-2d81-4e78-b945-6e4bc1569f13",
+        "831dfde3-7ea8-4887-bf4b-053d09735971"
+      ]
+    }
+  ],
+  "agreements": [],
+  "tensions": [
+    {
+      "sourcePerspectiveId": "614514cb-2d81-4e78-b945-6e4bc1569f13",
+      "targetPerspectiveId": "831dfde3-7ea8-4887-bf4b-053d09735971",
+      "type": "shared_evidence",
+      "description": "Ambos referencian: ESC-004"
+    }
+  ],
+  "independentObservations": [
+    {
+      "perspectiveId": "614514cb-2d81-4e78-b945-6e4bc1569f13",
+      "agentId": "bartis",
+      "discipline": "Dramaturgo especialista de la sala",
+      "summary": "Una escena de alta tensión ambientada en 1985 donde el protagonista descubre una traición fraternal tras recibir un mensaje instantáneo y es rescatado por un helicóptero en un espacio confinado."
+    },
+    {
+      "perspectiveId": "831dfde3-7ea8-4887-bf4b-053d09735971",
+      "agentId": "conti",
+      "discipline": "Especialista en Continuidad y Coherencia Lógica",
+      "summary": "La escena presenta anacronismos tecnológicos críticos y fallos de lógica física/espacial graves."
+    }
+  ],
+  "missingAgents": []
+}

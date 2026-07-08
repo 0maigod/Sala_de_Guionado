@@ -6,9 +6,13 @@ import { ChatTurnIntent } from '../domain/types';
 import { ContextBuilder } from './ContextBuilder';
 import { HybridIntentClassifier } from './HybridIntentClassifier';
 import { MultiAgentWorkflowEngine } from './MultiAgentWorkflowEngine';
+import { StoryPlanExplorationContextBuilder } from '../../story-plan/application/StoryPlanExplorationContextBuilder';
+import { CharacterDraftExplorationContextBuilder } from '../../characters/application/CharacterDraftExplorationContextBuilder';
 
 export class ProcessChatTurnUseCase {
   private contextBuilder = new ContextBuilder();
+  private explorationContextBuilder = new StoryPlanExplorationContextBuilder();
+  private characterContextBuilder = new CharacterDraftExplorationContextBuilder();
   private classifier = new HybridIntentClassifier();
   private workflowEngine = new MultiAgentWorkflowEngine();
 
@@ -22,6 +26,7 @@ export class ProcessChatTurnUseCase {
     idempotencyKey: string;
     signal?: AbortSignal;
     agentIds?: string[];
+    explorationContext?: any;
   }): AsyncGenerator<ChatStreamEvent, void, unknown> {
     
     // 1. Verify membership
@@ -114,13 +119,42 @@ export class ProcessChatTurnUseCase {
     // 3. Classify Intent
     const classification = await this.classifier.classify(params.content, params.explicitIntent, params.signal);
 
+    // Fetch chat history for context
+    const threadMessages = await db.select()
+      .from(chatMessages)
+      .where(eq(chatMessages.threadId, threadId!))
+      .orderBy(chatMessages.createdAt);
+
+    const formattedMessages = threadMessages.map(m => ({
+      role: m.role,
+      content: m.content
+    }));
+
     // 4. Build Context
+    let explorationContextData: any = null;
+    if (params.explorationContext) {
+      if (params.explorationContext.sessionId) {
+        explorationContextData = await this.explorationContextBuilder.buildContext(params.explorationContext.sessionId, params.explorationContext.activeQuestionKey);
+      } else if (params.explorationContext.contextKey) {
+        // Character Draft contextKey passed from WritersRoomChat
+        explorationContextData = await this.characterContextBuilder.buildContext(params.projectId, params.explorationContext.contextKey, params.explorationContext.activeQuestionKey);
+      } else {
+        explorationContextData = { ...params.explorationContext };
+      }
+      explorationContextData.activeQuestionKey = params.explorationContext.activeQuestionKey;
+      explorationContextData.activeQuestionLabel = params.explorationContext.activeQuestionLabel;
+      explorationContextData.interactionMode = params.explorationContext.interactionMode;
+    }
+
     const context = await this.contextBuilder.build({
       projectId: params.projectId,
       baseRevisionId,
-      recentMessages: [{ role: 'user', content: params.content }],
+      recentMessages: formattedMessages.length > 0 ? formattedMessages : [{ role: 'user', content: params.content }],
     });
     (context as any).threadId = threadId;
+    if (explorationContextData) {
+      (context as any).explorationContextData = explorationContextData;
+    }
 
     // 5. Short TX: Update turn
     await db.transaction(async (tx) => {

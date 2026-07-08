@@ -1,0 +1,2 @@
+Missing required option "-m, --message <text>".
+Try: openclaw agent bartis --help

@@ -3,6 +3,7 @@ import { projectAgentAssignments, externalAgentConnections, specialistPerspectiv
 import { agentRuns } from '@/db/schema/impact';
 import { createOpenClawExecutor } from '@/modules/ai/infrastructure/createOpenClawExecutor';
 import { ExecuteValidatedAgentOutput } from './ExecuteValidatedAgentOutput';
+import { WorkflowEventPublisher } from './WorkflowEventPublisher';
 import { SpecialistPerspectivePayloadSchema } from '@/modules/ai/domain/Schemas';
 import { eq } from 'drizzle-orm';
 import { randomUUID, createHash } from 'crypto';
@@ -10,6 +11,7 @@ import { randomUUID, createHash } from 'crypto';
 export interface RunAssignedSpecialistCommand {
   assignmentId: string;
   projectId: string;
+  userId: string;
   baseRevisionId: string;
   changeRequestId: string;
   input: string;
@@ -19,6 +21,8 @@ export interface RunAssignedSpecialistCommand {
 }
 
 export class RunAssignedSpecialistUseCase {
+  private publisher = new WorkflowEventPublisher();
+
   async execute(command: RunAssignedSpecialistCommand) {
     // 1. Get assignment, connection & active brief
     const records = await db

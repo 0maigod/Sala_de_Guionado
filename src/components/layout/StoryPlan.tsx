@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Lock, Unlock, Users, Globe, Book } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Unlock, Users, Globe, Book, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, usePathname } from 'next/navigation';
 
 type AccordionItemProps = {
   title: string;
@@ -38,6 +40,13 @@ const AccordionItem = ({ title, icon, children, defaultOpen = false }: Accordion
 
 export default function StoryPlan() {
   const [isLocked, setIsLocked] = useState(true);
+  const params = useParams();
+  const pathname = usePathname();
+  const projectId = (params?.id || params?.projectId) as string;
+
+  const isStoryPlanActive = pathname?.includes('/story-plan');
+  const isCharactersActive = pathname?.includes('/characters');
+  const isRelationshipsActive = pathname?.includes('/relationships');
 
   return (
     <div className="flex flex-col h-full">
@@ -58,42 +67,30 @@ export default function StoryPlan() {
       
       <div className="flex-1 overflow-y-auto min-w-[320px]">
         {/* Accordions */}
-        <AccordionItem title="Inicio del plan" icon={<Book size={16} />} defaultOpen={true}>
+        <AccordionItem title="Diseño de la Historia" icon={<Book size={16} />} defaultOpen={true}>
           <div className="space-y-1 mt-1">
-            <div className="p-2 rounded bg-white/5 text-sm cursor-pointer hover:bg-white/10 transition-colors border border-[var(--accent-purple)]">
-              <span className="font-medium text-[var(--accent-purple)] block">1. Semilla</span>
+            <Link href={`/projects/${projectId}/story-plan`} className="block">
+              <div className={`p-2 rounded text-sm cursor-pointer hover:bg-white/10 transition-colors border ${isStoryPlanActive ? 'bg-white/5 border-[var(--accent-purple)]' : 'border-transparent'}`}>
+                <span className={`font-medium block ${isStoryPlanActive ? 'text-[var(--accent-purple)]' : 'text-[var(--text-secondary)]'}`}>1. Semilla & Exploración</span>
+              </div>
+            </Link>
+            <Link href={`/projects/${projectId}/characters`} className="block">
+              <div className={`p-2 rounded text-sm cursor-pointer hover:bg-white/10 transition-colors border ${isCharactersActive ? 'bg-white/5 border-[var(--accent-purple)]' : 'border-transparent'}`}>
+                <span className={`font-medium block ${isCharactersActive ? 'text-[var(--accent-purple)]' : 'text-[var(--text-secondary)]'}`}>2. Personajes</span>
+              </div>
+            </Link>
+            <Link href={`/projects/${projectId}/relationships`} className="block">
+              <div className={`p-2 rounded text-sm cursor-pointer hover:bg-white/10 transition-colors border ${isRelationshipsActive ? 'bg-white/5 border-[var(--accent-purple)]' : 'border-transparent'}`}>
+                <span className={`font-medium block ${isRelationshipsActive ? 'text-[var(--accent-purple)]' : 'text-[var(--text-secondary)]'}`}>3. Mapa de relaciones</span>
+              </div>
+            </Link>
+            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
+              <span className="font-medium block text-[var(--text-secondary)]">4. Estructura</span>
             </div>
             <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
-              <span className="font-medium block text-[var(--text-secondary)]">2. Exploración</span>
-            </div>
-            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
-              <span className="font-medium block text-[var(--text-secondary)]">3. Direcciones</span>
-            </div>
-            <div className="p-2 rounded text-sm cursor-not-allowed opacity-50 border border-transparent">
-              <span className="font-medium block text-[var(--text-secondary)]">4. Base inicial</span>
+              <span className="font-medium block text-[var(--text-secondary)]">5. Biblia Inicial</span>
             </div>
           </div>
-        </AccordionItem>
-
-        <AccordionItem title="Characters" icon={<Users size={16} />}>
-          <div className="space-y-2 mt-2">
-            <div className="p-2 rounded bg-white/5 text-sm cursor-pointer hover:bg-white/10 transition-colors border border-transparent hover:border-white/10">
-              <span className="font-medium text-[var(--accent-cyan)] block">Ramiro</span>
-              <span className="text-xs text-[var(--text-muted)]">A professional bank clerk and aspiring 'classic' magician...</span>
-            </div>
-            <div className="p-2 rounded bg-white/5 text-sm cursor-pointer hover:bg-white/10 transition-colors border border-transparent hover:border-white/10">
-              <span className="font-medium text-[var(--accent-cyan)] block">Quique</span>
-              <span className="text-xs text-[var(--text-muted)]">The jovial, all-knowing 'Padrino' of the town...</span>
-            </div>
-          </div>
-        </AccordionItem>
-        
-        <AccordionItem title="World Building" icon={<Globe size={16} />}>
-          <div className="p-2 text-xs text-[var(--text-muted)]">World rules and locations go here.</div>
-        </AccordionItem>
-        
-        <AccordionItem title="Thematic Questions" icon={<Book size={16} />}>
-          <div className="p-2 text-xs text-[var(--text-muted)]">Core themes and arcs go here.</div>
         </AccordionItem>
       </div>
     </div>

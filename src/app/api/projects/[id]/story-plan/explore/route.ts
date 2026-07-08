@@ -26,6 +26,7 @@ export async function POST(
 
     const parsed = StartExplorationRequestSchema.safeParse(payload);
     if (!parsed.success) {
+      console.error('Validation error for explore payload:', parsed.error);
       return NextResponse.json({ error: 'Invalid payload', details: parsed.error }, { status: 400 });
     }
 

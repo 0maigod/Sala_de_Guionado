@@ -54,6 +54,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
       const result = await useCase.execute({
         assignmentId: 'assign-1',
         projectId: 'proj-1',
+        userId: 'test-user-id',
         baseRevisionId: 'rev-1',
         changeRequestId: 'req-1',
         input: 'Do something'
@@ -90,6 +91,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
       await expect(useCase.execute({
         assignmentId: 'assign-1',
         projectId: 'proj-1',
+        userId: 'test-user-id',
         baseRevisionId: 'rev-1',
         changeRequestId: 'req-1',
         input: 'Do something'

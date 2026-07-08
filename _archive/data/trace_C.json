@@ -1,0 +1,129 @@
+{
+  "runId": "540eec53-b296-4cf9-9cef-49497386659d",
+  "status": "ok",
+  "summary": "completed",
+  "result": {
+    "payloads": [
+      {
+        "text": "¡Hola! ¿En qué puedo ayudarte hoy? Estoy listo para asistirte con cualquier tarea en este espacio de trabajo.",
+        "mediaUrl": null
+      }
+    ],
+    "meta": {
+      "durationMs": 21394,
+      "agentMeta": {
+        "sessionId": "0765605d-3bb7-4fbb-97bb-d4d962567b69",
+        "sessionFile": "/Users/macroma/.openclaw/agents/bartis/sessions/0765605d-3bb7-4fbb-97bb-d4d962567b69.jsonl",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "contextTokens": 128000,
+        "agentHarnessId": "openclaw",
+        "usage": {
+          "input": 2498,
+          "output": 25,
+          "total": 2523
+        },
+        "lastCallUsage": {
+          "input": 2498,
+          "output": 25,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 2523
+        },
+        "promptTokens": 2498,
+        "contextBudgetStatus": {
+          "schemaVersion": 1,
+          "source": "pre-prompt-estimate",
+          "updatedAt": 1783014110681,
+          "provider": "ollama",
+          "model": "gemma4:12b",
+          "route": "fits",
+          "shouldCompact": false,
+          "estimatedPromptTokens": 3008,
+          "contextTokenBudget": 128000,
+          "promptBudgetBeforeReserve": 108000,
+          "reserveTokens": 20000,
+          "effectiveReserveTokens": 20000,
+          "remainingPromptBudgetTokens": 104992,
+          "overflowTokens": 0,
+          "toolResultReducibleChars": 0,
+          "messageCount": 0,
+          "unwindowedMessageCount": 0,
+          "sessionId": "0765605d-3bb7-4fbb-97bb-d4d962567b69"
+        }
+      },
+      "aborted": false,
+      "systemPromptReport": {
+        "source": "run",
+        "generatedAt": 1783014110668,
+        "sessionId": "0765605d-3bb7-4fbb-97bb-d4d962567b69",
+        "sessionKey": "agent:bartis:trace_c",
+        "provider": "ollama",
+        "model": "gemma4:12b",
+        "workspaceDir": "/Users/macroma/.openclaw/workspace/bartis",
+        "bootstrapMaxChars": 20000,
+        "bootstrapTotalMaxChars": 60000,
+        "bootstrapTruncation": {
+          "warningMode": "always",
+          "warningShown": false,
+          "truncatedFiles": 0,
+          "nearLimitFiles": 0,
+          "totalNearLimit": false
+        },
+        "sandbox": {
+          "mode": "off",
+          "sandboxed": false
+        },
+        "systemPrompt": {
+          "chars": 9866,
+          "hash": "217c8f710b5e35f53d0961049d8edd3298b1a6f2d4edb73f2a51dfdec27b757c",
+          "projectContextChars": 0,
+          "nonProjectContextChars": 9866
+        },
+        "injectedWorkspaceFiles": [],
+        "skills": {
+          "promptChars": 0,
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "entries": []
+        },
+        "tools": {
+          "listChars": 0,
+          "schemaChars": 0,
+          "entries": []
+        },
+        "currentTurn": {
+          "promptChars": 31,
+          "runtimeContextChars": 0
+        }
+      },
+      "finalPromptText": "/verbose on\\n/trace on\\ndi hola",
+      "finalAssistantVisibleText": "¡Hola! ¿En qué puedo ayudarte hoy? Estoy listo para asistirte con cualquier tarea en este espacio de trabajo.",
+      "finalAssistantRawText": "¡Hola! ¿En qué puedo ayudarte hoy? Estoy listo para asistirte con cualquier tarea en este espacio de trabajo.",
+      "replayInvalid": false,
+      "livenessState": "working",
+      "stopReason": "stop",
+      "executionTrace": {
+        "winnerProvider": "ollama",
+        "winnerModel": "gemma4:12b",
+        "attempts": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "result": "success",
+            "stage": "assistant"
+          }
+        ],
+        "fallbackUsed": false,
+        "runner": "embedded"
+      },
+      "requestShaping": {
+        "authMode": "auth-profile",
+        "thinking": "off"
+      },
+      "completion": {
+        "stopReason": "stop",
+        "finishReason": "stop"
+      }
+    }
+  }
+}

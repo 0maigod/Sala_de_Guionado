@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, jsonb, pgEnum, unique, check, integer } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, uuid, jsonb, pgEnum, unique, check, integer, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { projects } from './core';
 import { users } from './auth';
@@ -55,6 +55,13 @@ export const chatTurns = pgTable('chat_turns', {
   intent: chatTurnIntentEnum('intent').notNull(),
   intentSource: chatTurnIntentSourceEnum('intent_source').notNull(),
   intentConfidence: integer('intent_confidence'),
+  
+  // Contexto de Exploración Estructurada
+  explorationSessionId: uuid('exploration_session_id'), // fk to storyExplorationSessions
+  questionnaireVersion: varchar('questionnaire_version', { length: 50 }),
+  questionKey: varchar('question_key', { length: 100 }),
+  interactionMode: varchar('interaction_mode', { length: 50 }), // manual, propose, collaborate, skip
+  targetType: varchar('target_type', { length: 50 }), // e.g., 'story_plan_question', 'character'
   
   workflowType: text('workflow_type'),
   contextHash: text('context_hash'),

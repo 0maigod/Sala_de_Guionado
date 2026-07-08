@@ -1,6 +1,7 @@
 import { db } from '@/db';
 import { eq, and } from 'drizzle-orm';
-import { storyExplorationSessions, inspirationSources, chatThreads } from '@/db/schema';
+import { storyExplorationSessions, inspirationSources, chatThreads, chatMessages } from '@/db/schema';
+import { randomUUID } from 'crypto';
 import { StartExplorationRequest, StoryExplorationState } from '../domain/StoryPlanContracts';
 
 export class StartExplorationUseCase {
@@ -26,7 +27,9 @@ export class StartExplorationUseCase {
       projectId: request.projectId,
       chatThreadId: thread.id,
       createdBy: request.userId,
-      status: 'active'
+      questionnaireKey: 'story-plan-exploration',
+      questionnaireVersion: 'v2',
+      status: 'active',
     }).returning();
 
     // 4. Create the inspiration source
@@ -38,6 +41,20 @@ export class StartExplorationUseCase {
       attachmentReference: request.attachmentReference,
     }).returning();
 
+    // 5. Inject the seed into the chat thread as a system context message
+    let seedContent = '';
+    if (request.originalText) seedContent += `Texto original:\n${request.originalText}\n`;
+    if (request.sourceUrl) seedContent += `Enlace de referencia: ${request.sourceUrl}\n`;
+    
+    if (seedContent.trim()) {
+      await db.insert(chatMessages).values({
+        threadId: thread.id,
+        clientMessageId: randomUUID(),
+        role: 'system',
+        content: `CONTEXTO INICIAL DEL PROYECTO (SEMILLA):\nEl usuario ha iniciado un nuevo proyecto basado en el origen "${request.sourceType}".\n\n${seedContent}\nPor favor asiste al usuario para desarrollar esta idea respondiendo el cuestionario de exploración. Sé proactivo, hazle preguntas y sugiere respuestas concretas para ir avanzando en la historia.`
+      });
+    }
+
     // The system now expects the next message from the UI to be sent to this threadId,
     // which by default will route to VONCLO as per ADR-0024.
 
@@ -46,6 +63,7 @@ export class StartExplorationUseCase {
         id: session.id,
         projectId: session.projectId,
         chatThreadId: session.chatThreadId,
+        questionnaireVersion: session.questionnaireVersion,
         status: session.status as any,
         createdBy: session.createdBy,
         createdAt: session.createdAt,

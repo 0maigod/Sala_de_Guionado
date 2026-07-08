@@ -1,4 +1,5 @@
 import { requireAuthenticatedUser, requireProjectMembership } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
 export default async function ProjectLayout({
   children,
@@ -9,6 +10,11 @@ export default async function ProjectLayout({
 }) {
   const resolvedParams = await params;
   const projectId = resolvedParams.id;
+
+  if (!projectId || projectId === 'undefined') {
+    redirect('/projects');
+  }
+
   const user = await requireAuthenticatedUser();
   
   // 1. Verificación estricta de membresía para este proyecto específico (Lanza 401/Redirect si falla)
