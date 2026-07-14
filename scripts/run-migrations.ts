@@ -1,33 +1,28 @@
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
-import fs from 'fs';
 import path from 'path';
 
-const dbUrl = process.env.DATABASE_URL || 'postgresql://sala_user:sala_password@localhost:5432/sala_db';
-const sql = postgres(dbUrl);
+const connectionString = process.env.DATABASE_URL || 'postgresql://sala_user:sala_password@localhost:5432/sala_db';
 
 async function main() {
-  console.log('Running raw migration 0013...');
-  
+  console.log('Starting migration with Drizzle official runner...');
+  const migrationClient = postgres(connectionString, { max: 1 });
+  const db = drizzle(migrationClient);
+
   try {
-    const migrationSql = fs.readFileSync(path.join(process.cwd(), 'src/db/migrations/0013_smiling_mandroid.sql'), 'utf-8');
-    const statements = migrationSql.split('--> statement-breakpoint');
-    
-    for (const stmt of statements) {
-      const cleanStmt = stmt.trim();
-      if (cleanStmt) {
-        console.log('Executing:', cleanStmt.substring(0, 50) + '...');
-        await sql.unsafe(cleanStmt);
-      }
-    }
-    console.log('Raw migration complete!');
-  } catch (e) {
-    console.error('Migration error:', e);
+    const migrationsFolder = path.join(process.cwd(), 'src/db/migrations');
+    await migrate(db, { migrationsFolder });
+    console.log('Migrations applied successfully!');
+  } catch (error) {
+    console.error('Migration failed:', error);
+    process.exit(1);
   } finally {
-    await sql.end();
+    await migrationClient.end();
   }
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error('Unexpected error:', err);
   process.exit(1);
 });

@@ -1,11 +1,13 @@
-import { pgTable, uuid, varchar, timestamp, integer, text, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, integer, text, jsonb, unique } from 'drizzle-orm/pg-core';
 import { projects, revisions } from './core';
 
 export const characters = pgTable('characters', {
   id: uuid('id').primaryKey().defaultRandom(),
   projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (t) => ({
+  unqIdProj: unique('characters_id_proj_unq').on(t.id, t.projectId)
+}));
 
 export const characterVersions = pgTable('character_versions', {
   id: uuid('id').primaryKey().defaultRandom(),

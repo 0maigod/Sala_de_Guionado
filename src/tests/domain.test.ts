@@ -27,6 +27,7 @@ describe('UUIDv7 and Domain Invariants', () => {
   it('should verify Mock OIDC JWT signature and claims cryptographically', async () => {
     const secretStr = 'super-secret-key-for-testing-only-do-not-use';
     process.env.MOCK_JWT_SECRET = secretStr;
+    // @ts-ignore
     process.env.NODE_ENV = 'test';
     
     const verifier = new MockOIDCVerifier();

@@ -8,3 +8,5 @@ export * from './story_plan';
 export * from './character_drafts';
 export * from './character_relationships';
 export * from './artifacts';
+export * from './narrative_directions';
+export * from './canonical';

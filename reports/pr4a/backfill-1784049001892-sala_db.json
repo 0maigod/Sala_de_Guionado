@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "status": "completed",
+  "databaseIdentifier": "sala_db",
+  "migrationVersion": "0018_closed_blockbuster",
+  "startedAt": "2026-07-14T17:10:01.851Z",
+  "completedAt": "2026-07-14T17:10:01.891Z",
+  "projectsProcessed": 1,
+  "factsFound": 0,
+  "factsMigrated": 0,
+  "factsSkipped": 0,
+  "versionsFound": 0,
+  "versionsMigrated": 0,
+  "versionsSkipped": 0,
+  "exceptions": [],
+  "projectSummaries": [],
+  "hashes": {
+    "runHash": "eba85657-e965-4233-bb3f-61c3f07e9462"
+  }
+}

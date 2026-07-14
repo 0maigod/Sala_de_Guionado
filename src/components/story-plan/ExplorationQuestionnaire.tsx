@@ -119,12 +119,12 @@ export default function ExplorationQuestionnaire({ answers = {}, questions, cont
     const currentIndex = currentQuestionnaire.findIndex(q => q.key === questionKey);
     if (currentIndex >= 0 && currentIndex < currentQuestionnaire.length - 1) {
        const nextQuestion = currentQuestionnaire[currentIndex + 1];
-       setExplorationContext(contextKey, { activeQuestionKey: nextQuestion.key, activeQuestionLabel: nextQuestion.label });
+       setExplorationContext(contextKey, { activeQuestionKey: nextQuestion.key});
     }
   };
 
   const handleSelectMode = async (question: any, mode: 'manual' | 'propose' | 'collaborate' | 'skip') => {
-    setExplorationContext(contextKey, { activeQuestionKey: question.key, activeQuestionLabel: question.label, interactionMode: mode });
+    setExplorationContext(contextKey, { activeQuestionKey: question.key, interactionMode: mode });
     
     if (mode === 'skip') {
       const current = localAnswers[question.key];
@@ -237,7 +237,7 @@ export default function ExplorationQuestionnaire({ answers = {}, questions, cont
                   ? 'border-[var(--accent-cyan)] bg-[var(--accent-cyan)]/5 shadow-sm' 
                   : 'border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-[var(--border-hover)]'
               }`}
-              onClick={() => setExplorationContext(contextKey, { activeQuestionKey: q.key, activeQuestionLabel: q.label })}
+              onClick={() => setExplorationContext(contextKey, { activeQuestionKey: q.key})}
             >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">

@@ -402,7 +402,7 @@ export function WritersRoomChat({ projectId, contextKey, initialThreadId, target
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-xs px-2 py-1 rounded-md bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center gap-2 cursor-default font-medium border border-[var(--accent-purple)]/30">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-purple)]"></span>
-              Target: {targetName} {explorationContext?.activeQuestionLabel && ` > ${explorationContext.activeQuestionLabel}`}
+              Target: {targetName} {explorationContext?.activeQuestionKey && ` > ${explorationContext.activeQuestionKey}`}
             </span>
             
             <div className="h-4 w-px bg-white/10 mx-1"></div>

@@ -1,0 +1,31 @@
+{
+  "snapshot": {
+    "fileName": "sala-db-snapshot.dump",
+    "sha256": "3458369a3b0eea6a624ec4649881209b915f237e16705d1ff6f8565fe21ed0f2",
+    "sizeBytes": 462270,
+    "createdAt": "2026-07-14T17:38:23.968Z",
+    "sourceDatabaseIdentifier": "sala_db_clone",
+    "sourceMigrationHead": "0018_pr4a_schema_preflight",
+    "sourceCommit": "84d0c3eff6591f7298ea66e7a4a1e441f672bf97"
+  },
+  "schemaVersion": 1,
+  "status": "completed_with_exceptions",
+  "databaseIdentifier": "sala_db",
+  "migrationVersion": "0018_closed_blockbuster",
+  "startedAt": "2026-07-14T17:38:23.911Z",
+  "completedAt": "2026-07-14T17:38:23.968Z",
+  "projectsProcessed": 11,
+  "factsFound": 3,
+  "factsMigrated": 2,
+  "factsSkipped": 0,
+  "versionsFound": 3,
+  "versionsMigrated": 3,
+  "versionsSkipped": 0,
+  "exceptions": [
+    "Fact a7a9dd17-afcb-4a5a-8162-c1d67af96003 has no versions. This is a historical error requiring sanitation. Skipping."
+  ],
+  "projectSummaries": [],
+  "hashes": {
+    "runHash": "d9004690-7d6f-42b1-8e02-e075a1f626db"
+  }
+}

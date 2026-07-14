@@ -30,6 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       role,
       description,
       initialFacts: initialFacts || [],
+      clientActionId: body.clientActionId || require('crypto').randomUUID(),
     });
 
     return NextResponse.json(result, { status: 201 });

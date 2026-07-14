@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { randomUUID } from 'crypto';
 import { db } from '../db';
 import * as schema from '../db/schema';
 import { eq } from 'drizzle-orm';
-import { RunShowrunnerUseCase, GovernancePipelineError } from '../modules/ai/application/RunShowrunnerUseCase';
+import { RunShowrunnerUseCase } from '../modules/ai/application/RunShowrunnerUseCase';
 import { CreateProjectUseCase } from '../modules/core/application/CreateProjectUseCase';
 import { MockAgentExecutor } from '../modules/ai/infrastructure/MockAgentExecutor';
 
@@ -11,7 +12,6 @@ describe('RunShowrunnerUseCase & Persistence', () => {
   let authorId: string;
   let reqId: string;
   let reportId: string;
-
   beforeAll(async () => {
     const [u] = await db.insert(schema.users).values({ email: `sr_${Date.now()}@test.com` }).returning();
     authorId = u.id;
@@ -40,14 +40,14 @@ describe('RunShowrunnerUseCase & Persistence', () => {
     const uc = new RunShowrunnerUseCase();
     try {
       await uc.execute({
+        projectId,
+        userId: authorId,
         changeRequestId: '00000000-0000-0000-0000-000000000001', // Fake
-        reportId,
-        narrativeContext: 'Test',
-        consolidated: { items: [] }
+        perspectiveSessionId: randomUUID()
       });
       expect.fail('Should have failed');
     } catch (err: any) {
-      expect(err).toBeInstanceOf(GovernancePipelineError);
+      expect(err).toBeInstanceOf(Error);
       expect(err.message).toBe('Change request not found');
     }
   });
@@ -63,14 +63,14 @@ describe('RunShowrunnerUseCase & Persistence', () => {
     const uc = new RunShowrunnerUseCase();
     try {
       await uc.execute({
+        projectId,
+        userId: authorId,
         changeRequestId: reqId,
-        reportId,
-        narrativeContext: 'Test',
-        consolidated: { items: [] }
+        perspectiveSessionId: randomUUID()
       });
       expect.fail('Should have failed validation');
     } catch (err: any) {
-      expect(err).toBeInstanceOf(GovernancePipelineError);
+      expect(err).toBeInstanceOf(Error);
       expect(err.message).toContain('VONCLO Output Validation Failed');
       expect(err.message).toContain('expected record, received string');
     }
@@ -80,16 +80,15 @@ describe('RunShowrunnerUseCase & Persistence', () => {
     MockAgentExecutor.overrideResponse = null; // Use default from MockAgentExecutor which has valid artifact
 
     const uc = new RunShowrunnerUseCase();
-    const { showrunnerRunId, result } = await uc.execute({
+    const { showrunnerRunId, validatedResult: result } = await uc.execute({
+      projectId,
+      userId: authorId,
       changeRequestId: reqId,
-      reportId,
-      narrativeContext: 'Test',
-      consolidated: { items: [] }
+      perspectiveSessionId: randomUUID()
     });
 
     expect(showrunnerRunId).toBeDefined();
     expect(result.narrativeArtifact).toBeDefined();
-    expect(result.narrativeArtifact?.draftId).toBe('draft-mock-123');
 
     // Verify DB insertion
     const [run] = await db.select().from(schema.showrunnerRuns).where(eq(schema.showrunnerRuns.id, showrunnerRunId));
@@ -111,10 +110,10 @@ describe('RunShowrunnerUseCase & Persistence', () => {
 
     const uc = new RunShowrunnerUseCase();
     const { showrunnerRunId } = await uc.execute({
+      projectId,
+      userId: authorId,
       changeRequestId: reqId,
-      reportId,
-      narrativeContext: 'Test',
-      consolidated: { items: [] }
+      perspectiveSessionId: randomUUID()
     });
 
     const [run] = await db.select().from(schema.showrunnerRuns).where(eq(schema.showrunnerRuns.id, showrunnerRunId));

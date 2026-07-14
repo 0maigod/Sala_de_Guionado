@@ -33,8 +33,8 @@ export default function RelationshipEditorPage() {
         const data = await res.json();
         
         setDraft({
-          projectId,
           relationshipDraftId: data.draft.id,
+          projectId,
           firstCharacter: {
             id: data.firstCharacter.id,
             name: data.firstCharacter.provisionalName || 'Desconocido',
@@ -51,7 +51,8 @@ export default function RelationshipEditorPage() {
           narrativeStatus: data.draft.status,
           progressCompleted: data.progress.completedSections || 0,
           progressTotal: 8,
-          editorUrl: `/projects/${projectId}/relationships/${data.draft.id}`
+          editorUrl: `/projects/${projectId}/relationships/${relationshipId}`,
+          visibleLink: null,
         });
         
         // Transform fields mapping to match what RelationshipEditor expects

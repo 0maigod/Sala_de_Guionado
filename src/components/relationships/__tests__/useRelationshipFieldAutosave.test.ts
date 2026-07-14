@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { renderHook, act } from '@testing-library/react';
 import { useRelationshipFieldAutosave } from '../useRelationshipFieldAutosave';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

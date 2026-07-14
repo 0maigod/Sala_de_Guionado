@@ -22,6 +22,7 @@ export interface RelationshipViewModel {
   hasArchivedCharacter: boolean;
   isEditable: boolean;
   editorUrl: string;
+  projectId: string;
 }
 
 export function buildRelationshipViewModel(
@@ -58,6 +59,7 @@ export function buildRelationshipViewModel(
     isArchived: isDraftArchived,
     hasArchivedCharacter,
     isEditable,
-    editorUrl: `/projects/${projectId}/relationships/${draft.id}`
+    editorUrl: `/projects/${projectId}/relationships/${draft.id}`,
+    projectId
   };
 }

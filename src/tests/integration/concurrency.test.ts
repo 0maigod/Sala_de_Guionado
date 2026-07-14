@@ -27,7 +27,7 @@ describe('Relationship Exploration - Concurrency & OCC Integration', () => {
     charBId = crypto.randomUUID();
 
     await db.execute(sql`INSERT INTO users (id, email) VALUES (${userId}, ${userId} || '@test.com')`);
-    await db.insert(projects).values({ id: projectId, name: 'Test Project', createdBy: userId });
+    await db.insert(projects).values({ id: projectId, name: 'Test Project' });
     await db.insert(projectMembers).values({ projectId, userId, role: 'owner' });
 
     await db.insert(characterDrafts).values([

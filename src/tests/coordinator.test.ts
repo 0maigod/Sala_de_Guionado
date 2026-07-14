@@ -47,10 +47,7 @@ describe('Phase 3B: Application Multi-Agent Coordinator', () => {
 
     const [user] = await db.insert(schema.users).values({
       id: '00000000-0000-0000-0000-000000000000',
-      email: 'test@example.com',
-      passwordHash: 'hash',
-      role: 'guionista',
-      isActive: true
+      email: 'test@example.com'
     }).returning();
 
     const [project] = await db.insert(schema.projects).values({ name: 'Coordinator Test' }).returning();
@@ -66,7 +63,7 @@ describe('Phase 3B: Application Multi-Agent Coordinator', () => {
     await db.update(schema.projects).set({ currentRevisionId: rev.id }).where(eq(schema.projects.id, project.id));
     baseRevisionId = rev.id;
     
-    await db.insert(schema.projectCounters).values({ projectId: project.id, counterType: 'change_request_number', nextValue: 1 });
+    await db.insert(schema.projectCounters).values({ projectId: project.id });
   });
 
   beforeEach(() => {

@@ -15,7 +15,7 @@ export async function POST(
     const { id: projectId, draftId } = params;
 
     const body = await req.json();
-    const { executionMode, clientActionId } = body;
+    const { executionMode, clientActionId, selectedAssignmentIds } = body;
 
     const useCase = new RequestRelationshipCoherenceReviewUseCase();
 
@@ -25,7 +25,8 @@ export async function POST(
       draftId,
       clientActionId,
       executionMode,
-      req.signal
+      req.signal,
+      selectedAssignmentIds
     );
 
     return new NextResponse(stream, {

@@ -6,6 +6,36 @@ import { WorkflowEventPublisher } from './WorkflowEventPublisher';
 import { MechanicalPerspectiveConsolidator } from '../domain/MechanicalPerspectiveConsolidator';
 import { randomUUID } from 'crypto';
 
+class AsyncQueue {
+  private queue: (() => Promise<void>)[] = [];
+  private active = 0;
+  constructor(public concurrency: number) {}
+
+  async add<T>(task: () => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      this.queue.push(async () => {
+        try {
+          resolve(await task());
+        } catch (e) {
+          reject(e);
+        }
+      });
+      this.tick();
+    });
+  }
+
+  private tick() {
+    if (this.active >= this.concurrency || this.queue.length === 0) return;
+    this.active++;
+    const task = this.queue.shift()!;
+    task().finally(() => {
+      this.active--;
+      this.tick();
+    });
+  }
+}
+const globalSpecialistQueue = new AsyncQueue(parseInt(process.env.AI_MAX_CONCURRENCY || '1', 10));
+
 export interface RunIsolatedSpecialistsCommand {
   perspectiveSessionId: string;
   projectId: string;
@@ -13,6 +43,9 @@ export interface RunIsolatedSpecialistsCommand {
   requestText: string;
   workflowRunId?: string;
   userId: string;
+  selectedAssignmentIds?: string[];
+  signal?: AbortSignal;
+  onEvent?: (event: any) => void;
 }
 
 export class RunIsolatedSpecialistsUseCase {
@@ -22,7 +55,7 @@ export class RunIsolatedSpecialistsUseCase {
 
   async execute(command: RunIsolatedSpecialistsCommand) {
     // 1. Load active specialist assignments
-    const assignmentsRows = await db
+    let assignmentsRows = await db
       .select({
         assignment: projectAgentAssignments,
         connection: externalAgentConnections,
@@ -35,6 +68,17 @@ export class RunIsolatedSpecialistsUseCase {
         eq(projectAgentAssignments.enabled, true)
       ))
       .orderBy(projectAgentAssignments.displayOrder);
+
+    if (command.selectedAssignmentIds && command.selectedAssignmentIds.length > 0) {
+      const selectedIds = command.selectedAssignmentIds;
+      assignmentsRows = assignmentsRows.filter(r => selectedIds.includes(r.assignment.id));
+      
+      const foundIds = assignmentsRows.map(r => r.assignment.id);
+      const missing = selectedIds.filter(id => !foundIds.includes(id));
+      if (missing.length > 0) {
+        throw new Error(`Los siguientes especialistas no están asignados o habilitados para el proyecto: ${missing.join(', ')}`);
+      }
+    }
 
     const expectedCount = assignmentsRows.length;
 
@@ -67,89 +111,118 @@ export class RunIsolatedSpecialistsUseCase {
     }
 
     // 3. Execute in isolation with configurable concurrency
-    // For simplicity, we use sequential execution here to respect resource constraints of local models (e.g. Ollama 12B)
-    const MAX_CONCURRENCY = 1; // Explicit concurrency limit
     const results = [];
     const failedAssignmentIds: string[] = [];
 
     let completedCount = 0;
     let failedCount = 0;
+    let isCancelled = false;
 
-    for (const row of assignmentsRows) {
-      const assignment = row.assignment;
-      const connection = row.connection;
+    // Use global queue to restrict total concurrent specialists across all users
+    await Promise.all(assignmentsRows.map(row => {
+      return globalSpecialistQueue.add(async () => {
+        if (command.signal?.aborted) {
+          isCancelled = true;
+          return;
+        }
+        
+        const assignment = row.assignment;
+        const connection = row.connection;
 
+        const ev = {
+          type: 'specialist_started',
+          perspectiveSessionId: command.perspectiveSessionId,
+          projectId: command.projectId,
+          userId: command.userId,
+          assignmentId: assignment.id,
+          externalAgentId: connection.externalAgentId,
+          timestamp: new Date().toISOString(),
+          status: 'running'
+        };
+        await this.publisher.publish(ev as any, true);
+        if (command.onEvent) command.onEvent(ev as any);
+
+        try {
+          if (connection.status !== 'available') {
+            throw new Error(`EXTERNAL_AGENT_UNAVAILABLE: Agent ${connection.externalAgentId} is not available.`);
+          }
+
+          const agentRunId = randomUUID();
+          const sessionKey = `agent:${connection.externalAgentId}:perspective:${command.perspectiveSessionId}:${agentRunId}`;
+
+          // 4. Run assigned specialist
+          const result = await this.specialistRunner.execute({
+            assignmentId: assignment.id,
+            projectId: command.projectId,
+            userId: command.userId,
+            baseRevisionId: command.baseRevisionId,
+            changeRequestId: command.workflowRunId || command.perspectiveSessionId, // Using session ID as fallback for MVP if no workflow
+            input: command.requestText,
+            forcedAgentRunId: agentRunId,
+            forcedSessionKey: sessionKey,
+            perspectiveSessionId: command.perspectiveSessionId
+          });
+
+          completedCount++;
+          results.push(result);
+
+          const evC = {
+            type: 'specialist_completed',
+            perspectiveSessionId: command.perspectiveSessionId,
+            projectId: command.projectId,
+            userId: command.userId,
+            agentRunId,
+            assignmentId: assignment.id,
+            externalAgentId: connection.externalAgentId,
+            timestamp: new Date().toISOString(),
+            status: 'completed'
+          };
+          await this.publisher.publish(evC as any, true);
+          if (command.onEvent) command.onEvent(evC as any);
+
+        } catch (error: any) {
+          failedCount++;
+          failedAssignmentIds.push(assignment.id);
+
+          await this.publisher.publish({
+            type: 'specialist_failed',
+            perspectiveSessionId: command.perspectiveSessionId,
+            projectId: command.projectId,
+            userId: command.userId,
+            assignmentId: assignment.id,
+            externalAgentId: connection.externalAgentId,
+            timestamp: new Date().toISOString(),
+            status: 'failed',
+            details: { error: error.message }
+          }, true);
+        }
+
+        // Update counters incrementally
+        await db.update(perspectiveSessions)
+          .set({
+            completedSpecialistCount: completedCount,
+            failedSpecialistCount: failedCount,
+          })
+          .where(eq(perspectiveSessions.id, command.perspectiveSessionId));
+      });
+    }));
+
+    if (isCancelled || command.signal?.aborted) {
+      await db.update(perspectiveSessions)
+        .set({ status: 'cancelled', completedAt: new Date() })
+        .where(eq(perspectiveSessions.id, command.perspectiveSessionId));
+      
       await this.publisher.publish({
-        type: 'specialist_started',
+        type: 'perspective_session_failed',
         perspectiveSessionId: command.perspectiveSessionId,
         projectId: command.projectId,
         userId: command.userId,
-        assignmentId: assignment.id,
-        externalAgentId: connection.externalAgentId,
         timestamp: new Date().toISOString(),
-        status: 'running'
+        status: 'cancelled',
+        details: { error: 'Aborted by user' }
       }, true);
-
-      try {
-        if (connection.status !== 'available') {
-          throw new Error(`EXTERNAL_AGENT_UNAVAILABLE: Agent ${connection.externalAgentId} is not available.`);
-        }
-
-        const agentRunId = randomUUID();
-        const sessionKey = `agent:${connection.externalAgentId}:perspective:${command.perspectiveSessionId}:${agentRunId}`;
-
-        // 4. Run assigned specialist
-        const result = await this.specialistRunner.execute({
-          assignmentId: assignment.id,
-          projectId: command.projectId,
-          userId: command.userId,
-          baseRevisionId: command.baseRevisionId,
-          changeRequestId: command.workflowRunId || command.perspectiveSessionId, // Using session ID as fallback for MVP if no workflow
-          input: command.requestText,
-          forcedAgentRunId: agentRunId,
-          forcedSessionKey: sessionKey,
-          perspectiveSessionId: command.perspectiveSessionId
-        });
-
-        completedCount++;
-        results.push(result);
-
-        await this.publisher.publish({
-          type: 'specialist_completed',
-          perspectiveSessionId: command.perspectiveSessionId,
-          projectId: command.projectId,
-          userId: command.userId,
-          agentRunId,
-          assignmentId: assignment.id,
-          externalAgentId: connection.externalAgentId,
-          timestamp: new Date().toISOString(),
-          status: 'completed'
-        }, true);
-
-      } catch (error: any) {
-        failedCount++;
-        failedAssignmentIds.push(assignment.id);
-
-        await this.publisher.publish({
-          type: 'specialist_failed',
-          perspectiveSessionId: command.perspectiveSessionId,
-          projectId: command.projectId,
-          userId: command.userId,
-          assignmentId: assignment.id,
-          externalAgentId: connection.externalAgentId,
-          timestamp: new Date().toISOString(),
-          status: 'failed',
-          details: { error: error.message }
-        }, true);
-      }
-
-      // Update counters incrementally
-      await db.update(perspectiveSessions)
-        .set({
-          completedSpecialistCount: completedCount,
-          failedSpecialistCount: failedCount,
-        })
-        .where(eq(perspectiveSessions.id, command.perspectiveSessionId));
+      
+      throw new Error('Aborted by user');
     }
 
     await this.publisher.publish({
@@ -183,8 +256,10 @@ export class RunIsolatedSpecialistsUseCase {
         projectId: command.projectId,
         userId: command.userId,
         timestamp: new Date().toISOString(),
-        status: 'failed'
+        status: 'failed',
+        details: { error: 'Required specialist failed' }
       }, true);
+      throw new Error('Specialist session failed due to required specialist failure');
     }
 
     // 6. Mechanical Consolidation

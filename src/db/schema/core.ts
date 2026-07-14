@@ -6,7 +6,9 @@ export const projects = pgTable('projects', {
   name: varchar('name').notNull(),
   currentRevisionId: uuid('current_revision_id'), // fk defined in sql
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (t) => ({
+  unqIdProj: unique('projects_id_proj_unq').on(t.id) // Well, projectid is id here
+}));
 
 export const projectCounters = pgTable('project_counters', {
   projectId: uuid('project_id').primaryKey().references(() => projects.id, { onDelete: 'restrict' }),
@@ -31,7 +33,37 @@ export const revisions = pgTable('revisions', {
   reason: varchar('reason').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (t) => [
-  unique().on(t.projectId, t.revisionNumber)
+  unique().on(t.projectId, t.revisionNumber),
+  unique('revisions_id_proj_unq').on(t.id, t.projectId)
+]);
+
+export const operations = pgTable('operations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+  type: varchar('type').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  completedAt: timestamp('completed_at'),
+  revertedAt: timestamp('reverted_at'),
+  status: varchar('status').notNull().default('pending'),
+});
+
+export const idempotencyKeys = pgTable('idempotency_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+  commandType: varchar('command_type', { length: 100 }).notNull(),
+  clientActionId: uuid('client_action_id').notNull(),
+  requestedBy: uuid('requested_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  requestHash: varchar('request_hash', { length: 256 }).notNull(),
+  status: varchar('status', { length: 50 }).notNull().default('pending'),
+  resultEntityType: varchar('result_entity_type', { length: 100 }),
+  resultEntityId: uuid('result_entity_id'),
+  resultRevisionId: uuid('result_revision_id'),
+  responsePayload: jsonb('response_payload'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  completedAt: timestamp('completed_at'),
+}, (t) => [
+  unique('idempotency_keys_unq').on(t.projectId, t.commandType, t.clientActionId)
 ]);
 
 export const auditEvents = pgTable('audit_events', {

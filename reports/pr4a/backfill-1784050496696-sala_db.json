@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "status": "completed_with_exceptions",
+  "databaseIdentifier": "sala_db",
+  "migrationVersion": "0018_closed_blockbuster",
+  "startedAt": "2026-07-14T17:34:56.628Z",
+  "completedAt": "2026-07-14T17:34:56.696Z",
+  "projectsProcessed": 11,
+  "factsFound": 3,
+  "factsMigrated": 2,
+  "factsSkipped": 0,
+  "versionsFound": 3,
+  "versionsMigrated": 3,
+  "versionsSkipped": 0,
+  "exceptions": [
+    "Fact a7a9dd17-afcb-4a5a-8162-c1d67af96003 has no versions. This is a historical error requiring sanitation. Skipping."
+  ],
+  "projectSummaries": [],
+  "hashes": {
+    "runHash": "8a5f08c9-8349-4720-8e8e-7ad07ee3ea3f"
+  }
+}

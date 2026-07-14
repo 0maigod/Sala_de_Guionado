@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { characterDraftAnswers, characterDraftAnswerVersions } from '@/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, sql, and, desc } from 'drizzle-orm';
 import { SaveCharacterDraftAnswerUseCase } from './SaveCharacterDraftAnswerUseCase';
 
 export class AgreeCharacterDraftAnswerUseCase {
@@ -10,8 +10,7 @@ export class AgreeCharacterDraftAnswerUseCase {
     // 1. Fetch latest version
     const [answer] = await db.select()
       .from(characterDraftAnswers)
-      .where(eq(characterDraftAnswers.characterDraftId, draftId))
-      .where(eq(characterDraftAnswers.questionKey, questionKey));
+      .where(and(eq(characterDraftAnswers.characterDraftId, draftId), eq(characterDraftAnswers.questionKey, questionKey)));
 
     if (!answer) throw new Error('Answer not found');
 

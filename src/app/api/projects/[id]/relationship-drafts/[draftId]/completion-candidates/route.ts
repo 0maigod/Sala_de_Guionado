@@ -14,7 +14,7 @@ export async function POST(
     const { id: projectId, draftId } = params;
 
     const body = await req.json();
-    const { generationMode, executionMode, includeExplicitlyOpen, clientActionId } = body;
+    const { generationMode, executionMode, includeExplicitlyOpen, clientActionId, selectedAssignmentIds } = body;
 
     const useCase = new RequestRelationshipCompletionCandidateUseCase();
 
@@ -27,7 +27,8 @@ export async function POST(
       generationMode,
       executionMode,
       req.signal,
-      includeExplicitlyOpen
+      includeExplicitlyOpen,
+      selectedAssignmentIds
     );
 
     return new NextResponse(stream, {

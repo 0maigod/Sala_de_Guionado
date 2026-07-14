@@ -96,7 +96,7 @@ EXPECTED JSON SCHEMA:
           sessionKey,
           input: command.input,
           systemPrompt,
-          timeoutMs: 120000,
+          timeoutMs: 300000,
           expectJson: true,
         },
         schema: SpecialistPerspectivePayloadSchema,

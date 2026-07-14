@@ -13,7 +13,7 @@ describe('Chat E2E Tests', () => {
     projectId = project.id;
     
     try {
-      await db.insert(schema.users).values({ id: userId, email: 'testchat@test.com', passwordHash: 'hash', role: 'guionista', isActive: true });
+      await db.insert(schema.users).values({ id: userId, email: 'testchat@test.com' });
     } catch (e) {}
 
     await db.insert(schema.projectMembers).values({ projectId, userId, role: 'owner' });

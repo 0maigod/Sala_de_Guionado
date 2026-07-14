@@ -3,6 +3,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import * as schema from '../db/schema';
 import { eq, desc } from 'drizzle-orm';
+import { randomUUID } from 'crypto';
 import { CreateProjectUseCase } from '../modules/core/application/CreateProjectUseCase';
 import { CreateCharacterUseCase } from '../modules/narrative/application/CreateCharacterUseCase';
 import { CreateSceneUseCase } from '../modules/narrative/application/CreateSceneUseCase';
@@ -56,7 +57,8 @@ describe('Phase 2 Robustness Check', () => {
         authorId: otherUserId, // not a member
         name: 'Hacker',
         role: 'Villain',
-        initialFacts: []
+        initialFacts: [],
+        clientActionId: randomUUID()
       })
     ).rejects.toThrow('Unauthorized: Author is not a project member');
   });
@@ -71,7 +73,8 @@ describe('Phase 2 Robustness Check', () => {
         authorId: mainUserId,
         name: null as unknown as string, // Will throw NOT NULL violation
         role: 'Protagonist',
-        initialFacts: ['Fact 1']
+        initialFacts: ['Fact 1'],
+        clientActionId: randomUUID()
       });
       expect.fail('Should have thrown DB constraint error');
     } catch (e) {
@@ -98,7 +101,8 @@ describe('Phase 2 Robustness Check', () => {
         expectedBaseRevisionId: '00000000-0000-0000-0000-000000000000', // Fake obsolete base
         name: 'Valid Char',
         role: 'Hero',
-        initialFacts: []
+        initialFacts: [],
+        clientActionId: randomUUID()
       })
     ).rejects.toThrow('ObsoleteBaseRevisionError');
   });
@@ -111,7 +115,8 @@ describe('Phase 2 Robustness Check', () => {
       authorId: mainUserId,
       name: 'Char A',
       role: 'Support',
-      initialFacts: []
+      initialFacts: [],
+      clientActionId: randomUUID()
     });
 
     const promise2 = createChar.execute({
@@ -119,7 +124,8 @@ describe('Phase 2 Robustness Check', () => {
       authorId: mainUserId,
       name: 'Char B',
       role: 'Support',
-      initialFacts: []
+      initialFacts: [],
+      clientActionId: randomUUID()
     });
 
     const results = await Promise.allSettled([promise1, promise2]);

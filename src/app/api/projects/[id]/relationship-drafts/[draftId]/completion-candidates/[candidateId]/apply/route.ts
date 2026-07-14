@@ -24,8 +24,8 @@ export async function POST(
       selectedFields
     );
 
-    if (result.success === false && result.code === 'RELATIONSHIP_COMPLETION_CONFLICT') {
-      return NextResponse.json({ error: 'Conflict', conflicts: result.conflicts }, { status: 409 });
+    if (result.success === false && (result as any).code === 'RELATIONSHIP_COMPLETION_CONFLICT') {
+      return NextResponse.json({ error: 'Conflict', conflicts: (result as any).conflicts }, { status: 409 });
     }
 
     return NextResponse.json({ success: true });

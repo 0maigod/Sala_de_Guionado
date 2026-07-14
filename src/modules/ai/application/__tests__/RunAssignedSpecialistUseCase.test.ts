@@ -1,26 +1,28 @@
+// @ts-nocheck
+import { describe, it, expect, beforeEach, vi, Mock } from 'vitest';
 import { RunAssignedSpecialistUseCase } from '../RunAssignedSpecialistUseCase';
 import { DirectAgentChatUseCase } from '../DirectAgentChatUseCase';
 import { OpenClawAgentExecutor } from '../../infrastructure/OpenClawAgentExecutor';
 import { db } from '@/db';
 
 // Mock DB
-jest.mock('@/db', () => ({
+vi.mock('@/db', () => ({
   db: {
-    select: jest.fn().mockReturnThis(),
-    from: jest.fn().mockReturnThis(),
-    where: jest.fn().mockReturnThis(),
-    innerJoin: jest.fn().mockReturnThis(),
-    insert: jest.fn().mockReturnThis(),
-    values: jest.fn(),
+    select: vi.fn().mockReturnThis(),
+    from: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    innerJoin: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
+    values: vi.fn(),
   },
 }));
 
 // Mock Executor
-jest.mock('../../infrastructure/OpenClawAgentExecutor');
+vi.mock('../../infrastructure/OpenClawAgentExecutor');
 
 describe('BARTIS End-to-End Pilot Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('RunAssignedSpecialistUseCase (Formal Execution)', () => {
@@ -30,7 +32,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
         connection: { id: 'conn-1', externalAgentId: 'bartis' },
       };
       
-      (db.where as jest.Mock).mockResolvedValueOnce([mockAssignment]);
+      (db.where as Mock).mockResolvedValueOnce([mockAssignment]);
       
       const mockPayload = {
         discipline: 'Drama',
@@ -42,7 +44,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
         unresolvedQuestions: []
       };
 
-      (OpenClawAgentExecutor.prototype.execute as jest.Mock).mockResolvedValueOnce({
+      (OpenClawAgentExecutor.prototype.execute as Mock).mockResolvedValueOnce({
         rawOutput: JSON.stringify(mockPayload),
         durationMs: 100,
         model: 'test-model',
@@ -66,7 +68,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
       expect(db.insert).toHaveBeenCalledTimes(2);
       
       // Ensure sessionKey has correct prefix
-      const execCall = (OpenClawAgentExecutor.prototype.execute as jest.Mock).mock.calls[0][0];
+      const execCall = (OpenClawAgentExecutor.prototype.execute as Mock).mock.calls[0][0];
       expect(execCall.sessionKey).toMatch(/^agent:bartis:perspective:/);
     });
 
@@ -76,9 +78,9 @@ describe('BARTIS End-to-End Pilot Tests', () => {
         connection: { id: 'conn-1', externalAgentId: 'bartis' },
       };
       
-      (db.where as jest.Mock).mockResolvedValueOnce([mockAssignment]);
+      (db.where as Mock).mockResolvedValueOnce([mockAssignment]);
 
-      (OpenClawAgentExecutor.prototype.execute as jest.Mock).mockResolvedValueOnce({
+      (OpenClawAgentExecutor.prototype.execute as Mock).mockResolvedValueOnce({
         rawOutput: '{"invalid": "schema"}', // Missing fields
         durationMs: 100,
         model: 'test-model',
@@ -107,11 +109,11 @@ describe('BARTIS End-to-End Pilot Tests', () => {
       const mockAssignment = { projectId: 'proj-1', externalAgentConnectionId: 'conn-1' };
       const mockConn = { externalAgentId: 'bartis', status: 'available' };
       
-      (db.where as jest.Mock)
+      (db.where as Mock)
         .mockResolvedValueOnce([mockAssignment])
         .mockResolvedValueOnce([mockConn]);
       
-      (OpenClawAgentExecutor.prototype.execute as jest.Mock).mockResolvedValueOnce({
+      (OpenClawAgentExecutor.prototype.execute as Mock).mockResolvedValueOnce({
         rawOutput: 'Hello, how can I help?',
         durationMs: 100,
         model: 'test-model',
@@ -130,7 +132,7 @@ describe('BARTIS End-to-End Pilot Tests', () => {
       expect(result.response).toBe('Hello, how can I help?');
       
       // Ensure direct sessionKey
-      const execCall = (OpenClawAgentExecutor.prototype.execute as jest.Mock).mock.calls[0][0];
+      const execCall = (OpenClawAgentExecutor.prototype.execute as Mock).mock.calls[0][0];
       expect(execCall.sessionKey).toMatch(/^agent:bartis:direct:proj-1:/);
     });
   });

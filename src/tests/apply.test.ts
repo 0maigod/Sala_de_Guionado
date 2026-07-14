@@ -65,7 +65,11 @@ describe('Full Proposal Application Cycle (DryRun -> Approve -> Apply)', () => {
     // We mock the showrunner result just like MockAgentExecutor does
     const showrunnerResult = {
       editorialDecision: 'Ok',
+      rationale: 'Looks good',
       dispositions: [],
+      preservedTensions: [],
+      humanQuestions: [],
+      narrativeArtifact: { artifactType: 'draft', content: '' },
       proposedChanges: [{
         targetReference: 'ESC-003',
         targetType: 'scene',

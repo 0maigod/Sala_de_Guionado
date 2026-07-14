@@ -13,8 +13,7 @@ describe('Story Plan - Vertical Slice Tests', () => {
 
   beforeAll(async () => {
     const [user] = await db.insert(users).values({
-      email: `test-${Date.now()}@example.com`,
-      name: 'Test User'
+      email: `test-${Date.now()}@example.com`
     }).returning();
     userId = user.id;
 

@@ -71,7 +71,7 @@ export class GetCharacterRelationshipDraftUseCase {
         secondCharacterDraftId: draft.secondCharacterDraftId,
         status: draft.status,
         archivedAt: draft.archivedAt,
-        progress: draft.progress
+        progress: (draft as any).progress || {}
       },
       characters: {
         first: firstChar[0],
